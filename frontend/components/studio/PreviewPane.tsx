@@ -9,12 +9,13 @@ import type { CardConfig } from '@/lib/cards/catalog';
 type Status = 'idle' | 'loading' | 'ready' | 'error';
 
 // Debounced, abortable watermarked preview from the server
-export function usePreview(config: CardConfig, enabled: boolean) {
+export function usePreview(config: CardConfig, enabled: boolean, example = false) {
     const [url, setUrl] = useState<string | null>(null);
     const [status, setStatus] = useState<Status>('idle');
     const [error, setError] = useState<string | null>(null);
     const [nonce, setNonce] = useState(0);
-    const key = JSON.stringify(config);
+    const key = JSON.stringify({ config, example });
+    const [completed, complete] = useState('');
     const urls = useRef<string[]>([]);
 
     useEffect(() => {
@@ -26,7 +27,7 @@ export function usePreview(config: CardConfig, enabled: boolean) {
                 const res = await fetch('/api/cards/preview', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ config: JSON.parse(key) }),
+                    body: key,
                     signal: ctrl.signal,
                 });
                 if (!res.ok) {
@@ -37,6 +38,8 @@ export function usePreview(config: CardConfig, enabled: boolean) {
                 urls.current.push(next);
                 // keep the two most recent object URLs alive for the crossfade
                 while (urls.current.length > 2) URL.revokeObjectURL(urls.current.shift()!);
+                if (ctrl.signal.aborted) return;
+                complete(key);
                 setUrl(next);
                 setError(null);
                 setStatus('ready');
@@ -54,7 +57,12 @@ export function usePreview(config: CardConfig, enabled: boolean) {
 
     useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
-    return { url, status, error, retry: () => setNonce((n) => n + 1) };
+    return {
+        url,
+        status: status === 'ready' && key !== completed ? ('loading' as const) : status,
+        error,
+        retry: () => setNonce((n) => n + 1),
+    };
 }
 
 export function PreviewPane({
@@ -80,8 +88,8 @@ export function PreviewPane({
             className={clsx(
                 'relative mx-auto overflow-hidden rounded-[var(--radius-tile)] bg-ink-850 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.95)] ring-1 ring-white/10',
                 format === 'story'
-                    ? 'aspect-[9/16] h-[min(calc(100dvh-190px),820px)] max-w-full'
-                    : 'aspect-[4/5] w-full max-w-[560px] lg:h-[min(calc(100dvh-190px),760px)] lg:w-auto lg:max-w-full',
+                    ? 'aspect-[9/16] h-[44dvh] max-w-full lg:h-[min(calc(100dvh-190px),820px)]'
+                    : 'aspect-[4/5] h-[44dvh] max-w-full lg:h-[min(calc(100dvh-190px),760px)]',
             )}
             onContextMenu={(e) => e.preventDefault()}
         >
@@ -103,7 +111,13 @@ export function PreviewPane({
 
             {shown ? (
                 // eslint-disable-next-line @next/next/no-img-element -- blob URL from the preview API
-                <img src={shown} alt="" aria-hidden draggable={false} className="absolute inset-0 size-full select-none object-cover" />
+                <img
+                    src={shown}
+                    alt=""
+                    aria-hidden
+                    draggable={false}
+                    className="absolute inset-0 size-full select-none object-cover"
+                />
             ) : null}
             {url ? (
                 <motion.img
@@ -121,14 +135,20 @@ export function PreviewPane({
             ) : null}
 
             {status === 'loading' && url ? (
-                <div role="status" className="absolute right-3 top-3 flex items-center gap-2 rounded-full bg-ink-950/85 px-3 py-1.5 text-xs text-fg-muted ring-1 ring-white/10 backdrop-blur">
+                <div
+                    role="status"
+                    className="absolute right-3 top-3 flex items-center gap-2 rounded-full bg-ink-950/85 px-3 py-1.5 text-xs text-fg-muted ring-1 ring-white/10 backdrop-blur"
+                >
                     <span className="size-1.5 animate-pulse rounded-full bg-volt" />
                     Rendering
                 </div>
             ) : null}
 
             {status === 'error' ? (
-                <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-ink-900/90 p-8 text-center backdrop-blur-sm">
+                <div
+                    role="alert"
+                    className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-ink-900/90 p-8 text-center backdrop-blur-sm"
+                >
                     <WarningCircle size={28} className="text-danger" />
                     <p className="max-w-[32ch] text-sm text-fg-muted">{error}</p>
                     <button

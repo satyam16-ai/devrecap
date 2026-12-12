@@ -1,0 +1,464 @@
+.studio {
+    height: calc(100dvh - 77px);
+    display: grid;
+    grid-template-columns: clamp(350px, 32%, 465px) minmax(0, 1fr);
+    overflow: hidden;
+}
+.canvas {
+    grid-column: 2;
+    grid-row: 1;
+    background:
+        radial-gradient(#ffffff10 1px, transparent 1px) 0 0/21px 21px,
+        #101114;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 18px;
+    gap: 14px;
+    min-height: 0;
+}
+.inspector {
+    grid-column: 1;
+    grid-row: 1;
+    border-right: 1px solid var(--line);
+    padding: 24px;
+    overflow: auto;
+    scrollbar-width: thin;
+    background: #101113;
+}
+.inspector h2 {
+    font-size: 21px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    letter-spacing: -0.03em;
+}
+.inspector .between > div {
+    max-width: 100%;
+}
+.inspector select {
+    background-color: #191b21;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+.inspector .filters {
+    padding: 12px 0;
+    border-block: 1px solid var(--line);
+}
+.inspector .filters button,
+.toolbar .tool {
+    padding: 7px 10px;
+    font-size: 13px;
+}
+.toolbar {
+    gap: 5px;
+    justify-content: center;
+}
+.toolbar .tool {
+    background: #1b1d21;
+    color: #eceef1;
+    min-height: 36px;
+}
+.artboard,
+.canvas-bottom,
+.export-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    gap: 26px;
+}
+.artboard {
+    min-height: 0;
+    flex: 1;
+}
+.artboard .circle,
+.toolbar,
+.canvas-bottom {
+    z-index: 1;
+    flex-shrink: 0;
+}
+.zoom {
+    min-width: 0;
+    transition: transform 0.3s;
+}
+.zoom > div:not(.sheet) {
+    height: auto;
+    max-height: calc(100dvh - 274px);
+    width: auto;
+    max-width: min(46vw, 570px);
+    border-radius: 5%;
+}
+.zoom > div[class*='9/16'] {
+    max-width: min(34vw, 420px);
+}
+.canvas-bottom {
+    max-width: 750px;
+    gap: 15px;
+}
+.canvas-bottom label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #c8c8cc;
+    font-size: 13px;
+}
+.canvas-bottom input {
+    width: 90px;
+    accent-color: var(--lime);
+}
+.export-bar {
+    background: #17181c;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    justify-content: space-between;
+    max-width: 462px;
+    padding: 10px 10px 10px 18px;
+    gap: 8px;
+}
+.export-bar b {
+    font-size: 14px;
+    font-weight: 600;
+}
+.export-bar small,
+.layouts small {
+    display: block;
+    color: var(--weak);
+    font-size: 12px;
+}
+.layouts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+}
+.layouts button {
+    padding: 8px;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    text-align: left;
+}
+.layouts button[aria-pressed='true'] {
+    border-color: var(--lime);
+    background: #d1ff5309;
+}
+.layouts button:hover {
+    background: #fff1;
+}
+.layouts b {
+    font-weight: 550;
+    font-size: 14px;
+    display: block;
+    margin: 8px 0 3px;
+}
+.layouts button span {
+    font-size: 19px;
+}
+.grip {
+    display: none;
+}
+.fullview {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    max-width: 100vw;
+    background: #08090a;
+    border: 0;
+}
+.fullview .circle {
+    position: absolute;
+    right: 13px;
+    top: 14px;
+    z-index: 1;
+}
+.fullview > div {
+    max-height: 91dvh;
+    margin: auto;
+    max-width: 100%;
+    width: auto;
+}
+.score {
+    background: #191820;
+    border: 1px solid #ffffff24;
+    padding: 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    margin-top: 14px;
+}
+.score summary {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--lime);
+    animation: rise 0.7s both;
+}
+.score .round {
+    margin: 12px 0;
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    padding-bottom: 5px;
+    border-bottom: 4px solid #a98cff;
+    animation: rise 0.5s both;
+}
+.score i {
+    height: 4px;
+    position: absolute;
+    left: 0;
+    bottom: -4px;
+    background: var(--lime);
+    animation: bar 0.8s both;
+    transform-origin: left;
+}
+.score small {
+    color: var(--weak);
+}
+@keyframes bar {
+    from {
+        transform: scaleX(0);
+    }
+}
+@media (max-width: 1023px) {
+    .studio {
+        display: flex;
+        height: calc(100dvh - 77px);
+        flex-direction: column;
+    }
+    .canvas {
+        height: 49%;
+        flex: none;
+        gap: 8px;
+        padding: 8px;
+    }
+    .canvas.short {
+        height: 33%;
+    }
+    .canvas-bottom {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        max-width: none;
+        background: #101113;
+        padding: 5px 10px calc(5px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--line);
+        z-index: 30;
+    }
+    .export-bar {
+        padding: 5px 0;
+        border: 0;
+        background: transparent;
+    }
+    .export-bar .action {
+        padding: 0 13px;
+        min-height: 42px;
+        font-size: 14px;
+    }
+    .canvas-bottom label {
+        display: none;
+    }
+    .artboard {
+        gap: 18px;
+    }
+    .zoom > div:not(.sheet) {
+        max-height: calc(49dvh - 108px);
+        max-width: 57vw;
+    }
+    .short .zoom > div:not(.sheet) {
+        max-height: calc(33dvh - 93px);
+    }
+    .inspector {
+        padding: 0 18px calc(100px + env(safe-area-inset-bottom));
+        border-radius: 21px 21px 0 0;
+        border-top: 1px solid #ffffff30;
+        flex: 1;
+    }
+    .grip {
+        display: block;
+        width: 100%;
+        height: 29px;
+        color: var(--weak);
+        font-size: 12px;
+    }
+    .inspector .filters {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #101113;
+        flex-wrap: nowrap;
+        overflow: auto;
+        scrollbar-width: none;
+        margin: 8px 0;
+        padding: 6px 0;
+    }
+    .inspector .filters button {
+        white-space: nowrap;
+    }
+    .inspector .between {
+        gap: 6px;
+    }
+    .inspector h2 {
+        font-size: 16px;
+    }
+    .layouts {
+        display: flex;
+        overflow: auto;
+        scroll-snap-type: x mandatory;
+    }
+    .layouts button {
+        flex: none;
+        width: 36%;
+        scroll-snap-align: start;
+    }
+    .toolbar .tool {
+        padding: 5px 8px;
+        min-height: 33px;
+    }
+}
+@media (max-width: 900px) {
+    .studio {
+        height: calc(100dvh - 67px);
+    }
+}
+@media (max-width: 370px) {
+    .toolbar .tool {
+        padding-inline: 6px;
+    }
+    .export-bar .action {
+        padding-inline: 10px;
+        font-size: 12px;
+    }
+    .export-bar b {
+        font-size: 12px;
+    }
+}
+/* The preview layers are absolutely positioned. Size their container before they arrive. */
+.zoom {
+    --ratio: 0.8;
+    --available: calc(100dvh - 260px);
+    width: min(46vw, calc(var(--available) * var(--ratio)), 610px);
+}
+.zoom:has(> div[class*='9/16']) {
+    --ratio: 0.5625;
+}
+.zoom > div:not(.sheet),
+.short .zoom > div:not(.sheet) {
+    height: auto;
+    width: 100%;
+    max-height: none;
+    max-width: none;
+}
+.fullview .circle {
+    background: #101114;
+}
+.fullview > div {
+    width: min(86vw, 70dvh);
+}
+.fullview > div[class*='9/16'] {
+    width: min(86vw, 50dvh);
+}
+@media (max-width: 1023px) {
+    .zoom {
+        --available: calc(49dvh - 100px);
+        width: min(57vw, calc(var(--available) * var(--ratio)));
+    }
+    .short .zoom {
+        --available: calc(33dvh - 90px);
+    }
+}
+@media (max-height: 580px) and (max-width: 1023px) {
+    .studio {
+        height: auto;
+        overflow: visible;
+    }
+    .canvas {
+        height: 380px;
+    }
+    .zoom,
+    .short .zoom {
+        --available: 300px;
+    }
+    .grip {
+        display: none;
+    }
+}
+.players,
+.result {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: center;
+    margin: 13px 0;
+    overflow-wrap: anywhere;
+}
+.players span {
+    max-width: 42%;
+    text-align: center;
+    animation: rise 0.4s both;
+}
+.players b {
+    animation: duel 0.6s both;
+    font-size: 26px;
+    letter-spacing: -0.05em;
+    color: var(--lime);
+}
+.result {
+    animation: duel 0.6s 0.93s both;
+    color: var(--lime);
+    font-size: 18px;
+    font-weight: 600;
+}
+@keyframes duel {
+    from {
+        opacity: 0;
+        transform: scale(1.4);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+.score .round i {
+    animation-delay: inherit;
+}
+.score .round span {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Colors: flat chips that show only colour (background plus the four ink colours) */
+.color-chip {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 59px;
+    padding: 9px;
+    border-radius: 9px;
+    box-shadow: inset 0 0 0 1px #ffffff1a;
+}
+.color-chip i {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px #0006;
+}
+/* Texture: the art itself, in the current colours */
+.layouts.textures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.layouts.textures img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    border-radius: 9px;
+    background: #ffffff0a;
+}
+.layouts.textures b {
+    font-size: 13px;
+}
+@media (max-width: 900px) {
+    .layouts.textures button {
+        width: 28%;
+    }
+}

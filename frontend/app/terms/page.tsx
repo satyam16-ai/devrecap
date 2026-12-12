@@ -33,7 +33,10 @@ export default function TermsPage() {
                 </li>
             </ul>
 
-            <h2>Acceptable use</h2>
+            <h2>Spotlight placements</h2>
+<p>Spotlight is a separate paid promotion. You must own the featured profile or have permission to promote it, including all material in the card. A public preview may remain in the winners gallery. Report unauthorized promotions from the leaderboard or contact support.</p>
+<p>Select one position per daily round. Bids are free to submit. A higher accepted bid takes priority. Only the person with the current offer can pay for the next 24-hour placement. Check My bids for the exact deadline. Missed offers may pass to the next bidder. Sandbox offers use test payments only.</p>
+<h2>Acceptable use</h2>
             <ul>
                 <li>Do not try to remove watermarks, bypass payment or access other people&apos;s purchases.</li>
                 <li>Do not use the service to impersonate someone or to harass anyone.</li>

@@ -66,7 +66,10 @@ export function BuyDialog({
 
                 {state.phase === 'working' ? (
                     <div aria-live="polite">
-                        <div className="size-10 animate-spin rounded-full border-2 border-line-strong border-t-volt" aria-hidden />
+                        <div
+                            className="size-10 animate-spin rounded-full border-2 border-line-strong border-t-volt"
+                            aria-hidden
+                        />
                         <h2 id="buy-title" className="mt-5 text-xl font-semibold tracking-tight">
                             {STEP_LABEL[state.step]}
                         </h2>
@@ -76,9 +79,9 @@ export function BuyDialog({
 
                 {state.phase === 'done' ? (
                     <div aria-live="polite">
-                        <CheckCircle size={40} weight="fill" className="text-volt" />
+                        <CheckCircle style={{ animation: 'rise .65s ease-out' }} size={40} weight="fill" className="text-volt" />
                         <h2 id="buy-title" className="mt-4 text-xl font-semibold tracking-tight">
-                            Your HD card is downloading
+                            Your edition is ready
                         </h2>
                         <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">
                             {state.paidVia === 'legacy-credit'
@@ -101,6 +104,27 @@ export function BuyDialog({
                                 My cards
                             </Link>
                         </div>
+                        <Link className="quiet mt-3 w-full" href="/leaderboard">
+                            Explore Spotlight bids
+                        </Link>
+                        <button
+                            type="button"
+                            className="quiet mt-3 w-full"
+                            onClick={() => {
+                                if (navigator.share)
+                                    void navigator
+                                        .share({ url: window.location.href, title: 'My DevRecap edition' })
+                                        .catch(() => {});
+                                else
+                                    window.open(
+                                        'https://twitter.com/intent/tweet?url=' + encodeURIComponent(window.location.href),
+                                        '_blank',
+                                        'noopener,noreferrer',
+                                    );
+                            }}
+                        >
+                            Share public design
+                        </button>
                     </div>
                 ) : null}
 

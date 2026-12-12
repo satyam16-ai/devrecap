@@ -1,3 +1,4 @@
+import { example } from '@/lib/cards/showcase';
 import { NextResponse, type NextRequest } from 'next/server';
 import { cardConfigSchema } from '@/lib/cards/catalog';
 import { loadInputs, renderPreview } from '@/lib/cards/render';
@@ -27,7 +28,16 @@ export async function POST(req: NextRequest) {
 
     try {
         const config = parsed.data;
-        const image = await renderPreview(config, await loadInputs(config, loadUploadDataUrl));
+        const inputs =
+            (body as { example?: boolean }).example === true
+                ? {
+                      stats: await Promise.all(config.usernames.map((_, i) => example(config.year, i, config.platform))),
+                      bgImage: config.uploadId ? await loadUploadDataUrl(config.uploadId) : null,
+                  }
+                : await loadInputs(config, loadUploadDataUrl);
+        if (config.uploadId && !inputs.bgImage)
+            return NextResponse.json({ error: 'This upload expired. Remove the photo or upload it again.' }, { status: 410 });
+        const image = await renderPreview(config, inputs);
         return new NextResponse(new Uint8Array(image), {
             headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'private, no-store' },
         });

@@ -6,3 +6,8 @@ bricolage-*.ttf    Bricolage Grotesque  (c) The Bricolage Grotesque Project Auth
 playfair-*.ttf     Playfair Display     (c) The Playfair Display Project Authors
 anton-400.ttf      Anton                (c) The Anton Project Authors
 pixel-400.ttf      Press Start 2P       (c) The Press Start 2P Project Authors (CodeMan38)
+outfit-*.ttf       Outfit               (c) The Outfit Project Authors
+space-*.ttf        Space Grotesk        (c) The Space Grotesk Project Authors
+fira-*.ttf         Fira Code            (c) The Fira Code Project Authors
+jetbrains-*.ttf    JetBrains Mono       (c) The JetBrains Mono Project Authors
+bangers-400.ttf    Bangers              (c) The Bangers Project Authors (Vernon Adams)

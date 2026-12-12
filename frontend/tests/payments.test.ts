@@ -10,7 +10,8 @@ import mongoose from 'mongoose';
 import sharp from 'sharp';
 import { fixtureStats } from './fixtures';
 
-const MONGO = process.env.TEST_MONGODB_URI ?? 'mongodb://127.0.0.1:27018/devrecap_test';
+import { isolatedDatabase } from './testdb'
+const MONGO = isolatedDatabase();
 process.env.MONGODB_URI = MONGO;
 process.env.RAZORPAY_KEY_ID = 'rzp_test_fakekey';
 process.env.RAZORPAY_KEY_SECRET = 'fake_secret_for_tests';
@@ -63,7 +64,7 @@ const { takeLegacyCredit } = await import('@/lib/payments/purchases');
 const Transaction = (await import('@/models/Transaction')).default;
 const Purchase = (await import('@/models/Purchase')).default;
 
-const config = defaultConfig({ usernames: ['octocat'], platform: 'github', year: 2025, palette: 'ember' });
+const config = defaultConfig({ usernames: ['octocat'], platform: 'github', year: 2025, palette: 'sunset' });
 
 function req(url: string, init: { method?: string; user?: string; body?: unknown; headers?: Record<string, string>; raw?: BodyInit } = {}) {
     const headers: Record<string, string> = { ...(init.headers ?? {}) };
@@ -115,7 +116,7 @@ describe('purchase flow', () => {
         orderId = data.order.id;
         const doc = await Purchase.findById(purchaseId).lean();
         expect(doc?.stats?.[0]?.username).toBe('octocat');
-        expect(doc?.config.palette).toBe('ember');
+        expect(doc?.config.palette).toBe('sunset');
     });
 
     it('reuses the open order for the same card instead of creating duplicates', async () => {
@@ -286,3 +287,9 @@ describe('previews and uploads', () => {
         expect(withPhoto.status).toBe(200);
     });
 });
+it('rejects an expired upload in both the studio and checkout',async()=>{
+const expired={...config,uploadId:crypto.randomUUID()}
+const a=await preview(req('/api/cards/preview',{method:'POST',body:{config:expired}}))
+const b=await createPurchase(req('/api/purchases',{method:'POST',user:'buyer',body:{config:expired}}))
+expect([a.status,b.status]).toEqual([410,410])
+})

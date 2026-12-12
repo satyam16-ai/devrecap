@@ -1,3 +1,4 @@
+import {reconcileSpotlight} from '@/lib/spotlight/service'
 import { NextResponse, type NextRequest } from 'next/server';
 import connectToDatabase from '@/lib/mongodb';
 import Transaction from '@/models/Transaction';
@@ -38,6 +39,7 @@ export async function POST(req: NextRequest) {
     try {
         await connectToDatabase();
         await markPaid({ razorpayOrderId: orderId }, payment?.id);
+await reconcileSpotlight(orderId);
         // Orders from the previous version of the site become usable credits
         await Transaction.updateOne(
             { razorpayOrderId: orderId, status: 'CREATED' },

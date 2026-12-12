@@ -7,8 +7,8 @@ export default function NotFound() {
         <>
             <SiteHeader />
             <main id="main" className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-[1240px] flex-col items-start justify-center px-5 md:px-8">
-                <LogoMark className="size-12 text-fg" />
-                <h1 className="mt-8 text-4xl font-semibold tracking-[-0.035em] md:text-6xl">Nothing to see here.</h1>
+                <span className="eyebrow mb-4">DevRecap / 404</span><LogoMark className="size-12 text-fg" />
+                <h1 className="mt-8 text-4xl font-semibold tracking-[-0.035em] md:text-6xl">Page not found.</h1>
                 <p className="mt-4 max-w-[44ch] text-lg text-fg-muted">
                     This page does not exist, or that developer could not be found on GitHub or LeetCode.
                 </p>

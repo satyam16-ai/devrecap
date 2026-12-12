@@ -3,16 +3,18 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import { CaretDown, List, Receipt, SignOut, X } from '@phosphor-icons/react';
+import { ArrowUpRight, CaretDown, List, Receipt, SignOut, X } from '@phosphor-icons/react';
 import { Logo } from '@/components/brand/Logo';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { SignInDialog } from '@/components/auth/SignInDialog';
 
 const LINKS = [
     { href: '/#templates', label: 'Templates' },
+    { href: '/leaderboard', label: 'Leaderboard' },
     { href: '/battle', label: 'Battle' },
-    { href: '/#hall-of-fame', label: 'Hall of Fame' },
+
     { href: '/#pricing', label: 'Pricing' },
+    { href: '/purchases', label: 'My cards' },
 ];
 
 export function SiteHeader() {
@@ -25,7 +27,8 @@ export function SiteHeader() {
     useEffect(() => {
         if (!menuOpen) return;
         const close = (e: MouseEvent | KeyboardEvent) => {
-            if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+            if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menuRef.current?.contains(e.target as Node))
+                setMenuOpen(false);
         };
         document.addEventListener('mousedown', close);
         document.addEventListener('keydown', close);
@@ -36,11 +39,11 @@ export function SiteHeader() {
     }, [menuOpen]);
 
     return (
-        <header className="sticky top-0 z-40 border-b border-line/70 bg-ink-950/80 backdrop-blur-xl">
-            <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-6 px-5 md:px-8">
+        <header className="mast sticky top-0 z-40 border-b border-line/70 bg-ink-950/80 backdrop-blur-xl">
+            <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-6 px-5 lg:px-8">
                 <Logo />
 
-                <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+                <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
                     {LINKS.map((l) => (
                         <Link
                             key={l.href}
@@ -71,7 +74,9 @@ export function SiteHeader() {
                                         {(user.displayName || user.email || '?').slice(0, 1).toUpperCase()}
                                     </span>
                                 )}
-                                <span className="hidden max-w-[120px] truncate sm:inline">{user.displayName?.split(' ')[0] || 'Account'}</span>
+                                <span className="hidden max-w-[120px] truncate sm:inline">
+                                    {user.displayName?.split(' ')[0] || 'Account'}
+                                </span>
                                 <CaretDown size={14} className="text-fg-subtle" />
                             </button>
                             {menuOpen ? (
@@ -80,6 +85,9 @@ export function SiteHeader() {
                                     className="absolute right-0 top-11 w-52 overflow-hidden rounded-[var(--radius-tile)] border border-line bg-ink-900 p-1.5 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.8)]"
                                 >
                                     <p className="truncate px-3 py-2 text-xs text-fg-subtle">{user.email}</p>
+                                    <Link role="menuitem" href="/my-bids" className="block px-4 py-3 text-sm">
+                                        My bids & alerts
+                                    </Link>
                                     <Link
                                         role="menuitem"
                                         href="/purchases"
@@ -112,12 +120,15 @@ export function SiteHeader() {
                         </button>
                     )}
 
+                    <Link className="action compact" href="/create">
+                        Create card <ArrowUpRight size={16} weight="bold" />
+                    </Link>
                     <button
                         type="button"
                         onClick={() => setMobileOpen((v) => !v)}
                         aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
                         aria-expanded={mobileOpen}
-                        className="grid size-9 place-items-center rounded-full border border-line md:hidden"
+                        className="grid size-9 place-items-center rounded-full border border-line lg:hidden"
                     >
                         {mobileOpen ? <X size={18} /> : <List size={18} />}
                     </button>
@@ -125,7 +136,10 @@ export function SiteHeader() {
             </div>
 
             {mobileOpen ? (
-                <nav aria-label="Mobile" className="border-t border-line px-5 py-3 md:hidden">
+                <nav aria-label="Mobile" className="border-t border-line px-5 py-3 lg:hidden">
+                    <Link className="block rounded-lg px-3 py-3 text-volt" href="/my-bids">
+                        My bids & alerts
+                    </Link>
                     {LINKS.map((l) => (
                         <Link
                             key={l.href}

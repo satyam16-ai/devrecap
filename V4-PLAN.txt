@@ -1,0 +1,10 @@
+DevRecap V4
+1. Preserve the existing Next.js routes and renderer for legacy purchases. Keep Express separate.
+2. Build the dark, lime-accented shell, responsive gallery and interactive sample fan.
+3. Add a versioned collection of server-rendered card compositions and deterministic vector art.
+4. Connect the studio to the new options, history, saved drafts, and order confirmation.
+5. Share battle scoring between the card and the interactive comparison. Update profile and library.
+6. Use a MongoDB document per daily round for atomic bids across 20 positions, including offer deadlines. Reconcile captured Razorpay payments with scheduled jobs.
+7. Add Spotlight, account history and notifications, moderated placements and role-restricted administration.
+8. Check reduced motion, keyboard, font loading, image sizing and small screens.
+9. Test with isolated local databases, signed test payments, image renders, builds and Chromium. Keep live bidding disabled and do not deploy.

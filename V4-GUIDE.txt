@@ -1,0 +1,80 @@
+DevRecap V4 | Setup, checks and operation
+
+Application
+-----------
+The full application lives in frontend/. It uses the Next.js App Router and Node route handlers. The separate Express service is left in place for legacy use and is unnecessary for V4. No new production package is required.
+
+From frontend/, use Node 24 and the checked-in lockfile.
+
+    npm ci
+    npm run dev
+
+Open http://localhost:3000. The homepage and /create?example=1 work without provider credentials. /create?example=1&vs=kaidev demonstrates Battle. The examples use illustrative data. Only the example preview code accepts the sample flag. The purchase handler always loads the real profile data on the server.
+
+Local configuration
+-------------------
+Copy frontend/env.template to frontend/.env.local for local work and supply your own values. Keep all secrets out of source control.
+
+* GITHUB_TOKEN reads public GitHub profile data. Use a token with minimum permissions. LeetCode uses its public GraphQL endpoint.
+* NEXT_PUBLIC_FIREBASE_* configures the web client. Enable Google and GitHub providers and authorize your app domain. The server verifies Firebase ID tokens with Identity Toolkit. Admin access uses exact Firebase UIDs.
+* MONGODB_URI selects a dedicated app database. Use MongoDB 8. The development and test databases must be separate.
+* RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are server-side values. For development use a separate Razorpay test account or test keys and a separate database. The same credentials serve the card and Spotlight checkouts. NEXT_PUBLIC_RAZORPAY_KEY_ID is unused.
+* Configure RAZORPAY_WEBHOOK_SECRET and the payment.captured and order.paid events on /api/razorpay/webhook. Use the correct endpoint and webhook secret for each environment.
+* NEXT_PUBLIC_SITE_URL sets the canonical host for links and QR codes. Use http://localhost:3000 locally.
+* SPOTLIGHT_MODE defaults to off. SPOTLIGHT_LIVE_APPROVED defaults to no. Leave both unchanged for a normal deployment with bidding unavailable.
+* Set SPOTLIGHT_ADMIN_UIDS to a comma-separated list of trusted Firebase UIDs. The API enforces this list for reads and changes.
+* Set SPOTLIGHT_JOB_SECRET to a long randomly generated server-only value. Use a different secret in each environment. Never prefix this name with NEXT_PUBLIC_.
+* SPOTLIGHT_TIME_ZONE is an IANA time zone, default Asia/Kolkata. The cycle anchors to the zone's offset on 1 January 2026. This keeps all periods exactly 24 hours. In DST regions the displayed local hour can shift. Choose the time zone before creating rounds and leave it stable.
+
+Spotlight sandbox
+-----------------
+Use SPOTLIGHT_MODE=test with rzp_test_ credentials, a webhook secret and a job secret. Enable the worker described below. Use a test Firebase account to purchase a solo card in test mode, then visit /leaderboard and choose a position. Users must explicitly attest that they own the profile or have the necessary permission to promote it. This is a consent record. No third-party identity match is performed. A solo card can include a public background photo or a quote, so review it before consenting. The leaderboard displays watermarked previews.
+
+Use two accounts to bid on one position. Check /my-bids for the leading and outbid states and notifications. Only an offered account can request a checkout. The administrator can view rounds, edit settings for future cycles, pause bidding, review payments and reports, and hide or restore featured cards in /admin. Test clocks and fake payment responses in tests/spotlight.test.ts cover the full cycle without waiting a day.
+
+Default daily cycle in India
+----------------------------
+* Bidding opens at midnight for placements starting the following midnight. Bidding closes at 22:00. Current placements remain in place until their end time.
+* Opening amounts for positions 1, 2, 3, 4–5, 6–10 and 11–20 are ₹99, ₹79, ₹59, ₹49, ₹29 and ₹19. Minimum raises are ₹10 for the podium and ₹5 elsewhere. Settings and orders store integer paise.
+* One position per account for the round, with raises allowed after being outbid. The first accepted bid wins a tie. The app caps a single bid at ₹100,000 and a round at 10,000 accepted bids. Revisit these limits before scaling.
+* Top bidders receive a 20-minute offer in My bids. Missed offers go to the next distinct eligible bidder while a full window fits before the start. Remaining unfilled positions stay empty. Alerts are in-app only.
+* A verified captured INR payment for the correct order and amount books one position. A capture verified after the deadline or superseded by another offer goes to payment review. It cannot activate a second placement. Check review cases and handle any necessary refunds with the payment provider. There is no automatic refund job.
+* Confirm the provider supports the proposed paid promotion model, payment deadlines, reconciliation and refund procedures. Review terms, applicable requirements, privacy and moderation with the owner before any live launch. Live mode additionally requires SPOTLIGHT_MODE=live, SPOTLIGHT_LIVE_APPROVED=yes and rzp_live_ credentials. Use separate sandbox and live databases.
+
+Scheduling
+----------
+Docker Compose includes a spotlight-worker Node service. It posts to the internal /api/spotlight/settle endpoint every 30 seconds with the job secret. The server reads MongoDB state on each run. It can resume after a restart. Concurrent jobs use the same revision checks as bid placement. If hosting elsewhere, schedule an authenticated POST every 30–60 seconds with Authorization: Bearer <SPOTLIGHT_JOB_SECRET>. The web app alone does not run the job. Monitor the worker for non-2xx responses. Do not activate bidding without an operational scheduler.
+
+Persistence
+-----------
+The V3 templates retain their original IDs. V4 templates use distinct IDs. New purchases include a renderer version and a frozen stats and avatar snapshot. Older purchases resolve by template ID and can still use the old avatar URL. No destructive migration is required.
+
+Mongoose initializes the Spotlight round, payment, settings and report collections. A daily round embeds all 20 auctions, bids, offers, placement awards, alerts and moderation audit events. Revision-checked writes keep cross-position eligibility atomic on the existing standalone Mongo deployment. This is intended for a modest single-server deployment. Benchmark write contention and document size before higher traffic. Payment orders and captures are independently indexed. Settings and report changes carry their own audit events. Preserve the existing Mongo volume and verify backups before upgrades.
+
+Testing
+-------
+Run the following in frontend/. Start an isolated loopback MongoDB, for example on port 27018. TEST_MONGODB_URI defaults to mongodb://127.0.0.1:27018/devrecap_test. Tests require a localhost test URI and generate a separate random database name for each database suite. Test teardown drops only that generated database.
+
+    npm run typecheck
+    npm run lint
+    npm test
+    npm run build
+
+The render matrix covers both platforms and both formats for all 20 templates. To regenerate the example proofs, set CARD_PROOFS to a scratch directory and run npm test -- tests/collection.test.ts. The approved example WebP images live in frontend/public/editions. Refresh those assets when changing example designs or rolling the illustrated year forward. The static samples do not need a GitHub token.
+
+Self-hosting
+------------
+Use a separate staging host first. From the repository root copy .env.example to .env, set DOMAIN, database credentials and the application variables. Point the host's DNS records at the server. For Compose the MONGODB_URI is assembled from MONGO_USER and MONGO_PASSWORD. Public client configuration is embedded at build time.
+
+    docker compose config --quiet
+    docker compose up -d --build
+    docker compose ps
+    docker compose logs --tail 80 app spotlight-worker
+
+Caddy serves the app over HTTPS on the configured domain. The worker and database remain internal. A standalone deployment outside Docker needs .next/standalone with public and .next/static copied into it, as in frontend/Dockerfile. Start it with node server.js. Test OAuth, a test payment, webhook recovery, download, re-download, upload, timeouts, moderation and cross-device use before enabling any real sales.
+
+Payment integration references
+------------------------------
+https://razorpay.com/docs/payments/server-integration/nodejs/integration-steps/
+https://razorpay.com/docs/webhooks/validate-test/
+https://razorpay.com/docs/api/payments/fetch-with-id/

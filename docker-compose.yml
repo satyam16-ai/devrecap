@@ -27,6 +27,27 @@ services:
       - mongo
     restart: unless-stopped
 
+  spotlight-worker:
+    image: node:24-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      SPOTLIGHT_JOB_SECRET: ${SPOTLIGHT_JOB_SECRET:-}
+    command:
+      - node
+      - -e
+      - |
+        const secret = process.env.SPOTLIGHT_JOB_SECRET
+        async function tick() {
+          if (secret) try {
+            const r = await fetch('http://app:3000/api/spotlight/settle', {method:'POST', headers:{authorization:'Bearer '+secret},signal:AbortSignal.timeout(55000)})
+            if (!r.ok) console.error('Settlement failed', r.status)
+          } catch (error) { console.error('Settlement unavailable', error.message) }
+          setTimeout(tick, 30000)
+        }
+        tick()
+
   mongo:
     # Needs a CPU with AVX. If this container keeps restarting with
     # "illegal instruction" on an old/cheap VPS, change the image to mongo:4.4

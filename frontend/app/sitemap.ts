@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/site';
 
-const PAGES = ['', '/battle', '/contact', '/terms', '/privacy-policy', '/refund', '/shipping'];
+const PAGES = ['', '/battle','/leaderboard', '/contact', '/terms', '/privacy-policy', '/refund', '/shipping'];
 const FEATURED = ['torvalds', 'gaearon', 'shadcn', 'leerob'];
 
 export default function sitemap(): MetadataRoute.Sitemap {

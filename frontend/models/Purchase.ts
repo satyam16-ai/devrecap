@@ -11,6 +11,7 @@ export interface IPurchase {
     userId: string;
     email?: string;
     kind: 'recap' | 'battle';
+    rendererVersion?:3|4;
     config: CardConfig;
     stats: RecapStats[];
     amount: number; // paise
@@ -32,6 +33,7 @@ const PurchaseSchema = new Schema<IPurchase>(
         userId: { type: String, required: true },
         email: { type: String },
         kind: { type: String, enum: ['recap', 'battle'], required: true },
+        rendererVersion:{type:Number,enum:[3,4]},
         config: { type: Schema.Types.Mixed, required: true },
         stats: { type: Schema.Types.Mixed, required: true },
         amount: { type: Number, required: true },

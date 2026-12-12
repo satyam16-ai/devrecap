@@ -1,4 +1,5 @@
 import 'server-only';
+import { createHash } from 'node:crypto';
 import { ImageResponse } from 'next/og';
 import sharp from 'sharp';
 import { TTLCache } from '@/lib/cache';
@@ -8,19 +9,30 @@ import { CARD_SIZE, PREVIEW_WIDTH, fontById, paletteById, type CardConfig } from
 import { avatarDataUrl, qrFor } from './assets';
 import { fontsFor } from './fonts';
 import { Watermark, profileUrl, withSeriesColors, type TemplateProps } from './parts';
+import { loadIcons } from './icons';
+import { Collection } from './templates/collection';
+import { collection } from './catalog';
+import { mix } from './color';
+import { Classic } from './templates/classic';
 import { Pulse } from './templates/pulse';
 import { Bento } from './templates/bento';
 import { Terminal } from './templates/terminal';
 import { Poster } from './templates/poster';
 import { Versus } from './templates/versus';
 
-const TEMPLATES: Record<string, (p: TemplateProps) => React.ReactElement> = {
+const legacyTemplates: Record<string, (p: TemplateProps) => React.ReactElement> = {
+    classic: Classic,
     pulse: Pulse,
     bento: Bento,
     terminal: Terminal,
     poster: Poster,
     versus: Versus,
 };
+
+// Persisted V3 identifiers stay bound to the original templates.
+export function rendererVersion(config: CardConfig): 3 | 4 {
+    return collection.some((t) => t.id === config.template) ? 4 : 3;
+}
 
 export interface CardInputs {
     stats: RecapStats[];
@@ -37,14 +49,36 @@ export async function loadInputs(config: CardConfig, loadUpload?: (id: string) =
 }
 
 // Full-size PNG. `watermark` must be true for anything served before payment.
-export async function renderCard(config: CardConfig, inputs: CardInputs, watermark: boolean): Promise<Buffer> {
+export async function renderCard(
+    config: CardConfig,
+    inputs: CardInputs,
+    watermark: boolean,
+    version: 3 | 4 = rendererVersion(config),
+): Promise<Buffer> {
     const { width: w, height: h } = CARD_SIZE[config.format];
-    const palette = paletteById(config.palette);
+    const theme = paletteById(config.palette);
+    const source = config.texture ? { ...theme, pattern: config.texture as typeof theme.pattern } : theme;
+    const palette = config.accent
+        ? {
+              ...source,
+              accent: config.accent,
+              heat: source.heat.map((_, i) => mix(source.bg[0], config.accent!, 0.4 + 0.2 * i)) as typeof source.heat,
+          }
+        : source;
     const font = fontById(config.font);
-    const Template = TEMPLATES[config.template] ?? Pulse;
+    const Template = version === 4 ? Collection : (legacyTemplates[config.template] ?? Pulse);
 
-    const [avatars, fonts] = await Promise.all([
-        Promise.all(inputs.stats.map((s) => (config.show.avatar ? avatarDataUrl(s.avatarUrl) : Promise.resolve(null)))),
+    const [, avatars, fonts] = await Promise.all([
+        loadIcons(),
+        Promise.all(
+            inputs.stats.map((s) =>
+                config.show.avatar
+                    ? s.avatarUrl?.startsWith('data:image/png;base64,')
+                        ? s.avatarUrl
+                        : avatarDataUrl(s.avatarUrl)
+                    : Promise.resolve(null),
+            ),
+        ),
         fontsFor(font),
     ]);
     const qr = config.show.qr ? qrFor(config.qrTarget === 'devrecap' ? SITE_URL : profileUrl(inputs.stats[0])) : null;
@@ -77,7 +111,9 @@ export async function renderCard(config: CardConfig, inputs: CardInputs, waterma
 const previewCache = new TTLCache<Buffer>(200, 60 * 60 * 1000);
 
 export async function renderPreview(config: CardConfig, inputs: CardInputs): Promise<Buffer> {
-    const key = JSON.stringify([config, inputs.stats.map((s) => [s.platform, s.username, s.year, s.total, s.currentStreak])]);
+    const key = createHash('sha256')
+        .update(JSON.stringify([config, !!inputs.bgImage, inputs.stats]))
+        .digest('hex');
     return previewCache.getOrLoad(key, async () => {
         const png = await renderCard(config, inputs, true);
         return sharp(png).resize({ width: PREVIEW_WIDTH }).webp({ quality: 80 }).toBuffer();

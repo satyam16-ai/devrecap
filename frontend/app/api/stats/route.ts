@@ -1,3 +1,4 @@
+import { example } from '@/lib/cards/showcase';
 import { NextRequest, NextResponse } from 'next/server';
 import { getStats, StatsError, type Platform } from '@/lib/stats';
 import { rateLimit } from '@/lib/ratelimit';
@@ -17,6 +18,8 @@ export async function GET(request: NextRequest) {
     }
 
     try {
+        if (params.has('example') && year && Number.isInteger(year) && year >= 2008 && year <= 2100)
+            return NextResponse.json(await example(year, params.get('example') === '1' ? 1 : 0, platform));
         const stats = await getStats(platform, username, year);
         return NextResponse.json(stats, {
             headers: { 'Cache-Control': 'public, max-age=300, s-maxage=3600' },

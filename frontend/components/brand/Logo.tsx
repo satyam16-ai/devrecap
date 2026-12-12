@@ -28,8 +28,8 @@ export function LogoMark({ className, title }: { className?: string; title?: str
 export function Logo({ className, href = '/' }: { className?: string; href?: string | null }) {
     const inner = (
         <span className={clsx('inline-flex items-center gap-2 text-fg', className)}>
-            <LogoMark className="size-6" />
-            <span translate="no" className="text-[17px] font-semibold tracking-[-0.03em]">devrecap</span>
+            <LogoMark className="size-8 text-volt" />
+            <span translate="no" className="text-[23px] font-bold tracking-[-0.055em]">DevRecap</span>
         </span>
     );
     if (!href) return inner;

@@ -10,6 +10,7 @@ interface RazorpaySuccess {
 
 interface RazorpayInstance {
     open(): void;
+    close?(): void;
     on(event: string, cb: (res: unknown) => void): void;
 }
 
@@ -66,7 +67,11 @@ interface CreateResponse {
 }
 
 // Resolves with the purchase id once the card is paid for
-export async function buyCard(user: User, config: CardConfig, onStep: (s: CheckoutStep) => void): Promise<{ purchaseId: string; paidVia?: string }> {
+export async function buyCard(
+    user: User,
+    config: CardConfig,
+    onStep: (s: CheckoutStep) => void,
+): Promise<{ purchaseId: string; paidVia?: string }> {
     onStep('creating');
     const created = await api<CreateResponse>(user, '/api/purchases', { method: 'POST', body: JSON.stringify({ config }) });
     if (created.status === 'PAID') return { purchaseId: created.purchaseId, paidVia: created.paidVia };
@@ -96,7 +101,10 @@ export async function buyCard(user: User, config: CardConfig, onStep: (s: Checko
     });
 
     onStep('verifying');
-    await api(user, '/api/purchases/verify', { method: 'POST', body: JSON.stringify({ purchaseId: created.purchaseId, ...result }) });
+    await api(user, '/api/purchases/verify', {
+        method: 'POST',
+        body: JSON.stringify({ purchaseId: created.purchaseId, ...result }),
+    });
     return { purchaseId: created.purchaseId };
 }
 
@@ -118,4 +126,38 @@ export async function downloadPurchase(user: User, purchaseId: string): Promise<
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+export async function spotlightCheckout(user: User, bid: string) {
+    const started = performance.now();
+    const { remainingMs, ...order } = await api<{
+        key: string;
+        order_id: string;
+        amount: number;
+        currency: string;
+        remainingMs: number;
+    }>(user, '/api/spotlight', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'checkout', bid }),
+    });
+    await loadRazorpay();
+    if (!window.Razorpay) throw new Error('Checkout did not load.');
+    const remaining = Math.floor((remainingMs - (performance.now() - started)) / 1000);
+    if (remaining <= 0) throw Error('The offer expired.');
+    let timer: number | undefined;
+    const data = await new Promise<RazorpaySuccess>((resolve, reject) => {
+        const instance = new window.Razorpay!({
+            ...order,
+            timeout: remaining,
+            name: 'DevRecap Spotlight',
+            description: '24-hour featured placement',
+            handler: resolve,
+            modal: { ondismiss: () => reject(new CheckoutCancelled()) },
+        });
+        timer = window.setTimeout(() => {
+            reject(Error('The checkout window ended. Check My bids for payment status.'));
+            instance.close?.();
+        }, remaining * 1000);
+        instance.open();
+    }).finally(() => window.clearTimeout(timer));
+    await api(user, '/api/spotlight', { method: 'POST', body: JSON.stringify({ ...data, action: 'verify', bid }) });
 }

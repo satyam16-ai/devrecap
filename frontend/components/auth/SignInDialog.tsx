@@ -69,9 +69,9 @@ export function SignInDialog({ open, onClose, onSignedIn, reason }: Props) {
                 >
                     <X size={18} />
                 </button>
-                <LogoMark className="size-8 text-fg" />
+                <div className="eyebrow"><LogoMark className="size-7"/> DevRecap</div>
                 <h2 id="signin-title" className="mt-5 text-xl font-semibold tracking-tight">
-                    Sign in to continue
+                    Your DevRecap library
                 </h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">
                     {reason ?? 'Your purchases stay linked to your account, so you can download them again any time.'}
@@ -82,7 +82,7 @@ export function SignInDialog({ open, onClose, onSignedIn, reason }: Props) {
                         type="button"
                         disabled={!!busy || !available}
                         onClick={() => run('google')}
-                        className="flex h-12 items-center justify-center gap-2.5 rounded-full bg-fg font-medium text-ink-950 transition hover:bg-white active:scale-[0.98] disabled:opacity-60"
+                        className="flex h-12 items-center justify-center gap-2.5 rounded-full bg-volt font-medium text-ink-950 transition hover:bg-white active:scale-[0.98] disabled:opacity-60"
                     >
                         <GoogleLogo size={18} weight="bold" />
                         {busy === 'google' ? 'Opening Google…' : 'Continue with Google'}

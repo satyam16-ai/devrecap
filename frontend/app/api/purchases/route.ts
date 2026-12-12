@@ -3,7 +3,8 @@ import connectToDatabase from '@/lib/mongodb';
 import Purchase, { type IPurchase } from '@/models/Purchase';
 import Transaction from '@/models/Transaction';
 import { cardConfigSchema } from '@/lib/cards/catalog';
-import { loadInputs } from '@/lib/cards/render';
+import { loadInputs, rendererVersion } from '@/lib/cards/render';
+import { avatarDataUrl } from '@/lib/cards/assets';
 import { loadUploadDataUrl, pinUpload } from '@/lib/uploads';
 import { getRazorpay, razorpayKeys } from '@/lib/payments/razorpay';
 import { purchaseSummary, reconcile, takeLegacyCredit } from '@/lib/payments/purchases';
@@ -56,9 +57,15 @@ export async function POST(req: NextRequest) {
         const configKey = JSON.stringify(config);
 
         // Same card, recent unpaid order: resume it instead of creating duplicates
-        const recent = await Purchase.find({ userId, status: 'CREATED', paidVia: 'razorpay', createdAt: { $gt: new Date(Date.now() - REUSE_WINDOW_MS) } })
+        const recent = await Purchase.find({
+            userId,
+            status: 'CREATED',
+            paidVia: 'razorpay',
+            createdAt: { $gt: new Date(Date.now() - REUSE_WINDOW_MS) },
+        })
             .sort({ createdAt: -1 })
             .limit(5)
+            .select('-stats')
             .lean<IPurchase[]>();
         const same = recent.find((p) => JSON.stringify(p.config) === configKey);
         if (same && keys) {
@@ -67,6 +74,13 @@ export async function POST(req: NextRequest) {
             if (status === 'CREATED') return orderResponse(same, keys.keyId);
         }
 
+        // Freeze the resized avatar with the statistics so later profile edits cannot change a purchase.
+        const snapshot = await Promise.all(
+            inputs.stats.map(async (s) => ({
+                ...s,
+                avatarUrl: config.show.avatar ? ((await avatarDataUrl(s.avatarUrl)) ?? '') : '',
+            })),
+        );
         // Honour paid-but-unused credits from the previous version of the site
         const credit = await takeLegacyCredit(userId);
         if (credit) {
@@ -74,8 +88,9 @@ export async function POST(req: NextRequest) {
                 const p = await Purchase.create({
                     userId,
                     kind: config.kind,
+                    rendererVersion: rendererVersion(config),
                     config,
-                    stats: inputs.stats,
+                    stats: snapshot,
                     amount: (credit.amount ?? 10) * 100,
                     paidVia: 'legacy-credit',
                     legacyTransactionId: String(credit._id),
@@ -100,14 +115,21 @@ export async function POST(req: NextRequest) {
             amount: PRICE_PAISE,
             currency: 'INR',
             receipt: `dr_${Date.now().toString(36)}_${userId.slice(0, 8)}`,
-            notes: { userId, usernames: config.usernames.join(','), platform: config.platform, year: String(config.year), template: config.template },
+            notes: {
+                userId,
+                usernames: config.usernames.join(','),
+                platform: config.platform,
+                year: String(config.year),
+                template: config.template,
+            },
         });
 
         const p = await Purchase.create({
             userId,
             kind: config.kind,
+            rendererVersion: rendererVersion(config),
             config,
-            stats: inputs.stats,
+            stats: snapshot,
             amount: PRICE_PAISE,
             razorpayOrderId: order.id,
             status: 'CREATED',

@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og';
-import { FONTS, PALETTES } from '@/lib/cards/catalog';
+import { FONTS, paletteById } from '@/lib/cards/catalog';
 import { fontsFor } from '@/lib/cards/fonts';
 import { Mark } from '@/lib/cards/parts';
 
@@ -24,7 +24,7 @@ function cells() {
 
 export default async function Image() {
     const fonts = await fontsFor(FONTS[0]);
-    const volt = PALETTES[0];
+    const volt = paletteById('volt');
     const ramp = ['#1C1C20', ...volt.heat];
     const grid = cells();
     const cell = 19;

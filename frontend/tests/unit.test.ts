@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { buildYearDays, computeStreaks, summarize } from '@/lib/stats/derive';
-import { cardConfigSchema, defaultConfig } from '@/lib/cards/catalog';
+import { PALETTES, cardConfigSchema, defaultConfig, paletteById } from '@/lib/cards/catalog';
 import { verifyPaymentSignature, verifyWebhookSignature, cleanKey } from '@/lib/payments/razorpay';
-import { heatLevel, pct, safeText } from '@/lib/cards/parts';
+import { consistencyScore, heatLevel, pct, rankFor, safeText, smartBio } from '@/lib/cards/parts';
+import type { RecapStats } from '@/lib/stats/types';
 import { normalizeUsername } from '@/lib/cards/urls';
 
 describe('stats derive', () => {
@@ -39,8 +40,10 @@ describe('card config', () => {
 
     it('defaults sensibly and ignores undefined overrides', () => {
         const c = defaultConfig({ usernames: ['octocat'], platform: 'github', year: 2025, palette: undefined, template: undefined });
-        expect(c.palette).toBe('volt');
-        expect(c.template).toBe('pulse');
+        expect(c.palette).toBe('midnight');
+        expect(c.template).toBe('classic');
+        expect(c.elite).toBe(true);
+        expect(c.activity).toBe('heatmap');
         expect(cardConfigSchema.safeParse(c).success).toBe(true);
     });
 
@@ -51,6 +54,32 @@ describe('card config', () => {
         expect(cardConfigSchema.safeParse({ ...base, quote: 'x'.repeat(101) }).success).toBe(false);
         expect(cardConfigSchema.safeParse({ ...base, uploadId: '../../etc/passwd' }).success).toBe(false);
         expect(cardConfigSchema.safeParse({ ...base, extra: 'ignored' }).success).toBe(true); // unknown keys are stripped
+    });
+
+    it('accepts palette ids from the first v3 build', () => {
+        expect(cardConfigSchema.parse({ ...base, palette: 'ember' }).palette).toBe('sunset');
+        expect(defaultConfig({ usernames: ['a'], platform: 'github', year: 2025, palette: 'carbon' }).palette).toBe('noir');
+        expect(paletteById('moss').id).toBe('forest');
+    });
+
+    it('fills new options for configs saved before they existed', () => {
+        const old: Record<string, unknown> = { ...base };
+        delete old.elite;
+        delete old.activity;
+        const r = cardConfigSchema.parse({ ...old, show: { avatar: true, heatmap: true, stats: true, breakdown: true, badges: true, qr: true } });
+        expect(r.elite).toBe(false);
+        expect(r.activity).toBe('heatmap');
+        expect(r.show.bio).toBe(true);
+        expect(cardConfigSchema.safeParse({ ...base, activity: 'pie' }).success).toBe(false);
+    });
+
+    it('gives every theme a full heat ramp and a battle pair', () => {
+        expect(new Set(PALETTES.map((p) => p.id)).size).toBe(PALETTES.length);
+        for (const p of PALETTES) {
+            expect(p.heat).toHaveLength(4);
+            expect(p.vs).toHaveLength(2);
+            for (const c of [...p.heat, ...p.vs, p.accent, p.text, ...p.bg]) expect(c).toMatch(/^#[0-9A-F]{6}$/i);
+        }
     });
 
     it('cleans control characters out of the quote', () => {
@@ -99,5 +128,28 @@ describe('razorpay signatures', () => {
 
     it('cleans keys pasted with quotes or whitespace', () => {
         expect(cleanKey(' "rzp_test_ABC123"\n')).toBe('rzp_test_ABC123');
+    });
+});
+
+describe('classic card stats', () => {
+    const days = buildYearDays(2025, new Map([['2025-01-01', 3], ['2025-01-02', 1], ['2025-01-04', 2]]), new Date('2025-01-04T12:00:00Z'));
+    const stats = { platform: 'github', days, activeDays: 3, total: 6, breakdown: [{ label: 'TypeScript', color: '#000000', value: 1, share: 1 }] } as unknown as RecapStats;
+
+    it('scores consistency over the days so far', () => {
+        expect(consistencyScore(stats)).toBe(75); // 3 of 4 days
+    });
+
+    it('maps consistency to a rank', () => {
+        expect(rankFor(10)).toBe('Bronze');
+        expect(rankFor(30)).toBe('Silver');
+        expect(rankFor(60)).toBe('Gold');
+        expect(rankFor(80)).toBe('Platinum');
+        expect(rankFor(90)).toBe('Diamond');
+    });
+
+    it('writes a smart bio from the top language', () => {
+        expect(smartBio(stats, 75)).toBe('A TypeScript enthusiast with unstoppable momentum.');
+        expect(smartBio({ ...stats, breakdown: [{ ...stats.breakdown[0], label: 'Elixir' }] }, 10)).toBe('An Elixir enthusiast building cool things.');
+        expect(smartBio({ ...stats, platform: 'leetcode' }, 60)).toBe('A problem solver with unstoppable momentum.');
     });
 });

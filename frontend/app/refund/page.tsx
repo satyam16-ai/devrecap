@@ -29,7 +29,7 @@ export default function RefundPage() {
             <h2>Cancellations</h2>
             <p>There is nothing to cancel: there are no subscriptions or recurring charges. Every card is a one-time payment.</p>
 
-            <h2>How to ask for a refund</h2>
+            <h2>Spotlight payments</h2><p>For a duplicate charge, late payment or missing placement, send your payment reference to support for review. Bidding by itself carries no charge.</p><h2>How to ask for a refund</h2>
             <p>
                 Email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> from the address you signed in with, within 7 days of the payment.
                 Include the Razorpay payment id or the date and amount. Approved refunds go back to the original payment method within 5 to 7

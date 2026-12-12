@@ -38,16 +38,23 @@ export async function GET(req: NextRequest, ctx: RouteContext<'/api/purchases/[i
         const key = `${id}:${size}`;
         const image = await rendered.getOrLoad(key, async () => {
             const bgImage = p.config.uploadId ? await loadUploadDataUrl(p.config.uploadId) : null;
-            const png = await renderCard(p.config, { stats: p.stats, bgImage }, false);
+            if (p.config.uploadId && !bgImage) throw Error('Purchased background unavailable');
+            const png = await renderCard(p.config, { stats: p.stats, bgImage }, false, p.rendererVersion);
             if (size === 'thumb') return sharp(png).resize({ width: 360 }).webp({ quality: 82 }).toBuffer();
             return sharp(png).png({ compressionLevel: 9 }).withMetadata({ density: 144 }).toBuffer();
         });
 
         if (size === 'full') {
-            await Purchase.updateOne({ _id: p._id }, { $inc: { downloads: 1 }, ...(p.deliveredAt ? {} : { $set: { deliveredAt: new Date() } }) });
+            await Purchase.updateOne(
+                { _id: p._id },
+                { $inc: { downloads: 1 }, ...(p.deliveredAt ? {} : { $set: { deliveredAt: new Date() } }) },
+            );
         }
 
-        const name = `devrecap-${p.config.usernames.join('-vs-')}-${p.config.year}-${p.config.format}`.replace(/[^a-zA-Z0-9_-]/g, '');
+        const name = `devrecap-${p.config.usernames.join('-vs-')}-${p.config.year}-${p.config.format}`.replace(
+            /[^a-zA-Z0-9_-]/g,
+            '',
+        );
         return new NextResponse(new Uint8Array(image), {
             headers: {
                 'Content-Type': size === 'thumb' ? 'image/webp' : 'image/png',

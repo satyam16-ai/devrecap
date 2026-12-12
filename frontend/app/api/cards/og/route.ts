@@ -14,7 +14,11 @@ export async function GET(req: NextRequest) {
     if (limited) return limited;
 
     const q = req.nextUrl.searchParams;
-    const usernames = (q.get('u') ?? '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 2);
+    const usernames = (q.get('u') ?? '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 2);
     if (!usernames.length) return NextResponse.json({ error: 'Missing username.' }, { status: 400 });
 
     const yearParam = Number(q.get('y'));

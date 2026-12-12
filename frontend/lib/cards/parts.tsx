@@ -5,6 +5,7 @@ import type { QrData } from './assets';
 import type { BreakdownItem, DayCell, RecapStats } from '@/lib/stats/types';
 import { MONTHS } from '@/lib/stats/derive';
 import { alpha, mix } from './color';
+import { patternDataUrl } from './patterns';
 
 // Everything a template needs. Sizes are in final pixels (1080 wide).
 export interface TemplateProps {
@@ -80,7 +81,17 @@ export function pickTiles(s: RecapStats, count: number): Tile[] {
 
 // ---------- background ----------
 
-export function Background({ palette, w, h, bgImage }: { palette: Palette; w: number; h: number; bgImage: string | null }) {
+// photo: 0-100, how strongly an uploaded photo shows through. Undefined keeps the
+// original heavy dimming, so cards bought before the setting existed look the same.
+function photoVeil(palette: Palette, photo?: number): string {
+    if (photo === undefined) return `linear-gradient(180deg, ${alpha(palette.bg[0], 0.72)} 0%, ${alpha(palette.bg[0], 0.86)} 45%, ${alpha(palette.bg[1], 0.94)} 100%)`;
+    const t = Math.min(100, Math.max(0, photo)) / 100;
+    const at = (from: number, to: number) => +(from + (to - from) * t).toFixed(3);
+    return `linear-gradient(180deg, ${alpha(palette.bg[0], at(0.9, 0.3))} 0%, ${alpha(palette.bg[0], at(0.93, 0.5))} 45%, ${alpha(palette.bg[1], at(0.97, 0.86))} 100%)`;
+}
+
+export function Background({ palette, w, h, bgImage, photo }: { palette: Palette; w: number; h: number; bgImage: string | null; photo?: number }) {
+    const art = bgImage ? null : patternDataUrl(palette, w, h);
     return (
         <div style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, display: 'flex' }}>
             <div
@@ -103,10 +114,12 @@ export function Background({ palette, w, h, bgImage }: { palette: Palette; w: nu
                             top: 0,
                             width: w,
                             height: h,
-                            backgroundImage: `linear-gradient(180deg, ${alpha(palette.bg[0], 0.72)} 0%, ${alpha(palette.bg[0], 0.86)} 45%, ${alpha(palette.bg[1], 0.94)} 100%)`,
+                            backgroundImage: photoVeil(palette, photo),
                         }}
                     />
                 </>
+            ) : art ? (
+                <img src={art} width={w} height={h} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} alt="" />
             ) : (
                 <div
                     style={{
@@ -122,6 +135,35 @@ export function Background({ palette, w, h, bgImage }: { palette: Palette; w: nu
             )}
         </div>
     );
+}
+
+// ---------- classic-card stats (derived, so saved purchases need no new fields) ----------
+
+// Share of the year's days so far with any activity, 0-100
+export function consistencyScore(s: RecapStats): number {
+    const elapsed = s.days.filter((d) => !d.future).length;
+    return elapsed > 0 ? Math.round((s.activeDays / elapsed) * 100) : 0;
+}
+
+export function rankFor(consistency: number): string {
+    if (consistency > 85) return 'Diamond';
+    if (consistency > 70) return 'Platinum';
+    if (consistency > 50) return 'Gold';
+    if (consistency > 25) return 'Silver';
+    return 'Bronze';
+}
+
+// One generated line about the developer, in the spirit of the original "smart bio"
+export function smartBio(s: RecapStats, consistency: number): string {
+    if (s.platform === 'leetcode') {
+        if (consistency > 50) return 'A problem solver with unstoppable momentum.';
+        return s.total > 0 ? 'Solving problems, one day at a time.' : 'Warming up for the next contest.';
+    }
+    const lang = safeText(s.breakdown[0]?.label);
+    if (!lang) return consistency > 50 ? 'A builder with unstoppable momentum.' : 'A developer building cool things.';
+    if (consistency > 85) return `A dedicated ${lang} master operating at peak performance.`;
+    const a = /^[AEIOU]/i.test(lang) ? 'An' : 'A';
+    return consistency > 50 ? `${a} ${lang} enthusiast with unstoppable momentum.` : `${a} ${lang} enthusiast building cool things.`;
 }
 
 // ---------- heatmap ----------
@@ -415,7 +457,7 @@ export function Footer({ config, palette, qr, quoteFont, qrSize = 132 }: { confi
 
 // Tiled diagonal watermark baked into every preview. Covers the whole card.
 export function Watermark({ w, h, palette }: { w: number; h: number; palette: Palette }) {
-    const rows = Math.ceil((h * 1.9) / 120);
+    const rows = Math.ceil((h * 1.9) / 158);
     const line = 'PREVIEW   devrecap.site   '.repeat(6);
     const ink = palette.mode === 'light' ? '#0B0B0C' : '#FFFFFF';
     return (
@@ -442,9 +484,9 @@ export function Watermark({ w, h, palette }: { w: number; h: number; palette: Pa
                             marginLeft: (i % 2) * -180,
                             fontFamily: 'Geist',
                             fontWeight: 800,
-                            fontSize: 40,
+                            fontSize: 32,
                             letterSpacing: 6,
-                            color: alpha(ink, 0.17),
+                            color: alpha(ink, 0.105),
                         }}
                     >
                         {line}

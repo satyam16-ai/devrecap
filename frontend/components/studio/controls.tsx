@@ -3,11 +3,18 @@
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
-export function Section({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
+export function Section({ title, children, aside, icon, className }: { title: string; children: ReactNode; aside?: ReactNode; icon?: ReactNode; className?: string }) {
     return (
-        <section className="border-t border-line px-5 py-6 first:border-t-0 md:px-6">
+        <section className={clsx('border-t border-line px-5 py-6 md:px-6', className)}>
             <div className="mb-3.5 flex items-center justify-between gap-3">
-                <h2 className="text-sm font-medium text-fg">{title}</h2>
+                <h2 className="flex items-center gap-2 text-sm font-medium text-fg">
+                    {icon ? (
+                        <span aria-hidden className="text-fg-subtle">
+                            {icon}
+                        </span>
+                    ) : null}
+                    {title}
+                </h2>
                 {aside}
             </div>
             {children}

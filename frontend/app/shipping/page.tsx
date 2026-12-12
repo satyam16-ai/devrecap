@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Shipping and delivery policy', alter
 export default function ShippingPage() {
     return (
         <LegalPage title="Shipping and delivery policy">
-            <p>DevRecap does not ship physical products. Every purchase is a digital image file.</p>
+            <p>DevRecap does not ship physical products. Card purchases are digital image files. Spotlight bookings are displayed online during the assigned placement period.</p>
 
             <h2>How delivery works</h2>
             <ul>

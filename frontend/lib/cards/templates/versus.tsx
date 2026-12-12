@@ -1,200 +1,348 @@
+/* eslint-disable @next/next/no-img-element -- Satori renders plain <img>, not next/image */
 import type { RecapStats } from '@/lib/stats/types';
-import {
-    Avatar,
-    Background,
-    Footer,
-    Heatmap,
-    displayName,
-    fmt,
-    fmtCompact,
-    platformLabel,
-    type TemplateProps,
-} from '../parts';
-import { alpha, mix } from '../color';
+import { fitText } from '../fonts';
+import { iconUrl, type IconName } from '../icons';
+import { alpha } from '../color';
+import { Background, HeatmapYear, Qr, consistencyScore, displayName, fmt, platformLabel, rankFor, type TemplateProps } from '../parts';
+import { battleRounds, battleScore } from '../rounds';
 
-interface Round {
-    label: string;
-    a: number;
-    b: number;
-    lowerWins?: boolean;
-    format?: (n: number) => string;
+export { battleRounds, battleScore };
+
+// Versus: the original DevRecap battle card. Two players, a crown for the
+// winner, a red VS badge and one row per round with the better number lit up.
+
+const VS_RED = '#DC2626';
+const GOLD = '#FACC15';
+
+const ROUND_ICONS: Record<string, IconName> = {
+    Contributions: 'calendar-blank',
+    Submissions: 'calendar-blank',
+    'Active days': 'fire',
+    'Longest streak': 'trend-up',
+    'Best day': 'lightning',
+    'Pull requests': 'git-pull-request',
+    'Stars earned': 'star',
+    'Problems solved': 'trophy',
+    'Hard solved': 'crown',
+};
+
+function Icon({ name, color, size }: { name: IconName; color: string; size: number }) {
+    return <img src={iconUrl(name, color)} width={size} height={size} style={{ width: size, height: size }} alt="" />;
 }
 
-function highlight(s: RecapStats, key: string) {
-    return s.highlights.find((h) => h.key === key)?.value ?? 0;
-}
-
-export function battleRounds(a: RecapStats, b: RecapStats): Round[] {
-    const rounds: Round[] = [
-        { label: a.totalLabel === 'submissions' ? 'Submissions' : 'Contributions', a: a.total, b: b.total },
-        { label: 'Active days', a: a.activeDays, b: b.activeDays },
-        { label: 'Longest streak', a: a.longestStreak, b: b.longestStreak, format: (n) => `${fmt(n)}d` },
-        { label: 'Best day', a: a.busiestDay?.count ?? 0, b: b.busiestDay?.count ?? 0 },
-    ];
-    if (a.platform === 'leetcode') {
-        rounds.push({ label: 'Problems solved', a: highlight(a, 'solved'), b: highlight(b, 'solved') });
-        rounds.push({ label: 'Hard solved', a: highlight(a, 'hard'), b: highlight(b, 'hard') });
-    } else {
-        rounds.push({ label: 'Pull requests', a: highlight(a, 'pullRequests'), b: highlight(b, 'pullRequests') });
-        rounds.push({ label: 'Stars earned', a: highlight(a, 'stars'), b: highlight(b, 'stars') });
-    }
-    return rounds;
-}
-
-export function battleScore(rounds: Round[]): [number, number] {
-    let x = 0;
-    let y = 0;
-    for (const r of rounds) {
-        if (r.a === r.b) continue;
-        const aWins = r.lowerWins ? r.a < r.b : r.a > r.b;
-        if (aWins) x++;
-        else y++;
-    }
-    return [x, y];
-}
-
-// Versus: two developers, six rounds, colour follows the person
 export function Versus({ w, h, story, config, palette, font, stats, avatars, qr, bgImage }: TemplateProps) {
     const [A, B] = stats;
-    const pad = 64;
+    const light = palette.mode === 'light';
+    const pad = story ? 76 : 60;
     const inner = w - pad * 2;
-    const [ca, cb] = palette.vs;
     const rounds = battleRounds(A, B);
     const [sa, sb] = battleScore(rounds);
-    const nameA = displayName(A);
-    const nameB = displayName(B);
-    const half = (inner - 40) / 2;
-    const mid = 210; // round label column
-    const side = (inner - mid) / 2;
-    const barMax = side - 130;
-    const rowGap = story ? 26 : 12;
+    const winner = sa === sb ? null : sa > sb ? 0 : 1;
 
-    const person = (s: RecapStats, name: string, avatar: string | null, color: string, align: 'flex-start' | 'flex-end') => (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: align, gap: 14, width: half }}>
-            {config.show.avatar ? (
-                <div style={{ display: 'flex', padding: 5, borderRadius: 200, border: `5px solid ${color}` }}>
-                    <Avatar src={avatar} size={story ? 150 : 104} palette={palette} name={name} ring={false} />
+    const glass = light ? alpha(palette.text, 0.05) : 'rgba(255,255,255,0.05)';
+    const glassLine = light ? alpha(palette.text, 0.1) : 'rgba(255,255,255,0.07)';
+    const muted = alpha(palette.text, light ? 0.62 : 0.55);
+    const better = light ? '#15803D' : '#4ADE80';
+    const loser = light ? '#94A3B8' : '#334155';
+
+    const avatarSize = story ? 230 : 188;
+    const crownH = story ? 64 : 54;
+    const vsSize = story ? 164 : 140;
+    const colW = Math.round(inner * 0.36);
+    const showHeat = story && config.show.heatmap;
+    const rowH = story ? (showHeat ? 90 : 128) : 92;
+    const rowGap = story ? (showHeat ? 12 : 16) : 12;
+
+    const player = (s: RecapStats, avatar: string | null, won: boolean) => {
+        const name = displayName(s);
+        const ring = won ? GOLD : loser;
+        return (
+            <div style={{ display: 'flex', flexShrink: 0, flexDirection: 'column', alignItems: 'center', width: colW }}>
+                <div style={{ display: 'flex', flexShrink: 0, height: crownH, alignItems: 'flex-end' }}>
+                    {won ? <Icon name="crown" color={GOLD} size={story ? 72 : 60} /> : null}
                 </div>
-            ) : null}
-            <span
-                style={{
-                    fontFamily: font.display,
-                    fontSize: 40,
-                    fontWeight: 700,
-                    letterSpacing: -1,
-                    maxWidth: half,
-                    overflow: 'hidden',
-                    whiteSpace: 'nowrap',
-                    textOverflow: 'ellipsis',
-                }}
-            >
-                {name}
-            </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ width: 16, height: 16, borderRadius: 4, backgroundColor: color }} />
-                <span style={{ fontFamily: 'Geist Mono', fontSize: 22, color: palette.muted }}>@{s.username}</span>
+                <div style={{ display: 'flex', flexShrink: 0, position: 'relative', marginTop: 4 }}>
+                    {config.show.avatar ? (
+                        <div
+                            style={{
+                                display: 'flex',
+                                flexShrink: 0,
+                                borderRadius: 999,
+                                border: `8px solid ${ring}`,
+                                ...(won ? { boxShadow: '0 10px 44px rgba(234,179,8,0.45)' } : {}),
+                            }}
+                        >
+                            {avatar ? (
+                                <img
+                                    src={avatar}
+                                    width={avatarSize}
+                                    height={avatarSize}
+                                    style={{ width: avatarSize, height: avatarSize, borderRadius: avatarSize, objectFit: 'cover' }}
+                                    alt=""
+                                />
+                            ) : (
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        width: avatarSize,
+                                        height: avatarSize,
+                                        borderRadius: avatarSize,
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        backgroundColor: palette.accent,
+                                        color: palette.onAccent,
+                                        fontFamily: 'Geist',
+                                        fontWeight: 800,
+                                        fontSize: avatarSize * 0.42,
+                                    }}
+                                >
+                                    {name.slice(0, 1).toUpperCase()}
+                                </div>
+                            )}
+                        </div>
+                    ) : (
+                        <div style={{ display: 'flex', height: 20 }} />
+                    )}
+                    {won && config.show.avatar ? (
+                        <div style={{ position: 'absolute', left: 0, right: 0, bottom: -18, display: 'flex', justifyContent: 'center' }}>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    padding: story ? '8px 22px' : '6px 18px',
+                                    borderRadius: 40,
+                                    backgroundColor: GOLD,
+                                    color: '#111111',
+                                    fontFamily: 'Geist',
+                                    fontSize: story ? 21 : 18,
+                                    fontWeight: 800,
+                                    letterSpacing: 2,
+                                }}
+                            >
+                                WINNER
+                            </div>
+                        </div>
+                    ) : null}
+                </div>
+                <span
+                    style={{
+                        marginTop: story ? 40 : 34,
+                        fontFamily: font.display,
+                        fontSize: fitText(name, font.display, colW, story ? 50 : 42, 24),
+                        fontWeight: 800,
+                        letterSpacing: -1,
+                        lineHeight: 1.1,
+                        color: palette.text,
+                        maxWidth: colW,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                    }}
+                >
+                    {name}
+                </span>
+                <span style={{ marginTop: 6, fontFamily: font.body, fontSize: story ? 26 : 22, fontWeight: 600, color: palette.accent }}>
+                    @{s.username}
+                </span>
+                <span
+                    style={{
+                        marginTop: 8,
+                        fontFamily: 'Geist',
+                        fontSize: story ? 19 : 16,
+                        fontWeight: 800,
+                        letterSpacing: 2.5,
+                        textTransform: 'uppercase',
+                        color: muted,
+                    }}
+                >
+                    {`${rankFor(consistencyScore(s))} rank`}
+                </span>
             </div>
-        </div>
-    );
-
-    const ramp = (c: string): [string, string, string, string] => [
-        mix(palette.bg[0], c, 0.45),
-        mix(palette.bg[0], c, 0.65),
-        mix(palette.bg[0], c, 0.83),
-        c,
-    ];
+        );
+    };
 
     return (
-        <div style={{ width: w, height: h, display: 'flex', position: 'relative', fontFamily: font.body, color: palette.text }}>
-            <Background palette={palette} w={w} h={h} bgImage={bgImage} />
-            <div style={{ position: 'absolute', left: pad, top: pad, width: inner, height: h - pad * 2, display: 'flex', flexDirection: 'column' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontFamily: 'Geist Mono', fontSize: 22, letterSpacing: 4, color: palette.muted }}>
+        <div style={{ width: w, height: h, display: 'flex', flexShrink: 0, position: 'relative', fontFamily: font.body, color: palette.text }}>
+            <Background palette={palette} w={w} h={h} bgImage={bgImage} photo={config.intensity} />
+            {/* centre seam */}
+            <div
+                style={{
+                    position: 'absolute',
+                    left: w / 2 - 1,
+                    top: 0,
+                    width: 2,
+                    height: h,
+                    backgroundImage: `linear-gradient(180deg, ${alpha(palette.text, 0)} 0%, ${alpha(palette.text, 0.12)} 50%, ${alpha(palette.text, 0)} 100%)`,
+                }}
+            />
+
+            <div
+                style={{
+                    position: 'absolute',
+                    left: pad,
+                    top: pad,
+                    width: inner,
+                    height: h - pad * 2,
+                    display: 'flex',
+                    flexShrink: 0,
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                }}
+            >
+                {/* header */}
+                <div
+                    style={{
+                        display: 'flex',
+                        flexShrink: 0,
+                        alignItems: 'center',
+                        gap: 12,
+                        padding: story ? '14px 34px' : '11px 28px',
+                        borderRadius: 50,
+                        backgroundColor: light ? alpha(palette.text, 0.06) : 'rgba(0,0,0,0.3)',
+                        border: `2px solid ${light ? alpha(palette.text, 0.12) : 'rgba(255,255,255,0.1)'}`,
+                    }}
+                >
+                    <Icon name="sword" color="#EF4444" size={story ? 30 : 26} />
+                    <span style={{ fontFamily: 'Geist', fontSize: story ? 24 : 21, fontWeight: 800, letterSpacing: 4, color: palette.text }}>
                         {`${platformLabel(A.platform).toUpperCase()} BATTLE ${A.year}`}
                     </span>
-                    <span style={{ fontFamily: 'Geist Mono', fontSize: 22, color: palette.muted }}>{`${rounds.length} rounds`}</span>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: story ? 72 : 36, position: 'relative' }}>
-                    {person(A, nameA, avatars[0], ca, 'flex-start')}
-                    {person(B, nameB, avatars[1], cb, 'flex-end')}
+                {/* players and VS */}
+                <div style={{ display: 'flex', flexShrink: 0, width: inner, justifyContent: 'space-between', marginTop: story ? 40 : 18, position: 'relative' }}>
+                    {player(A, avatars[0], winner === 0)}
+                    {player(B, avatars[1], winner === 1)}
                     <div
                         style={{
                             position: 'absolute',
-                            left: inner / 2 - 60,
-                            top: config.show.avatar ? (story ? 40 : 18) : -10,
-                            width: 120,
-                            height: 120,
-                            borderRadius: 120,
+                            left: inner / 2 - vsSize / 2,
+                            top: crownH + (config.show.avatar ? avatarSize / 2 - vsSize / 2 + 12 : 0),
                             display: 'flex',
+                            flexDirection: 'column',
                             alignItems: 'center',
-                            justifyContent: 'center',
-                            backgroundColor: palette.accent,
-                            color: palette.onAccent,
-                            fontFamily: font.display,
-                            fontWeight: 800,
-                            fontSize: 44,
-                            letterSpacing: -1,
+                            width: vsSize,
                         }}
                     >
-                        VS
+                        <div
+                            style={{
+                                display: 'flex',
+                                width: vsSize,
+                                height: vsSize,
+                                borderRadius: 200,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                backgroundColor: VS_RED,
+                                border: `8px solid ${palette.bg[1]}`,
+                                boxShadow: '0 16px 40px rgba(220,38,38,0.35)',
+                                fontFamily: 'Geist',
+                                fontStyle: 'italic',
+                                fontWeight: 800,
+                                fontSize: story ? 64 : 54,
+                                letterSpacing: -2,
+                                color: '#FFFFFF',
+                            }}
+                        >
+                            VS
+                        </div>
+                        <span style={{ marginTop: 14, fontFamily: font.display, fontSize: story ? 44 : 38, fontWeight: 800, letterSpacing: 1, color: palette.text }}>
+                            {`${sa} - ${sb}`}
+                        </span>
+                        <span style={{ fontFamily: 'Geist', fontSize: story ? 16 : 14, fontWeight: 700, letterSpacing: 2.5, color: muted }}>ROUNDS</span>
                     </div>
                 </div>
 
-                {/* score */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 40, marginTop: story ? 64 : 24 }}>
-                    <span style={{ fontFamily: font.display, fontSize: story ? 150 : 100, fontWeight: 800, lineHeight: 1, color: sa >= sb ? palette.text : palette.muted }}>{sa}</span>
-                    <span style={{ fontFamily: 'Geist Mono', fontSize: 24, color: palette.muted, textAlign: 'center', width: 220 }}>
-                        {sa === sb ? 'A dead heat' : `${sa > sb ? nameA.split(' ')[0] : nameB.split(' ')[0]} takes it`}
-                    </span>
-                    <span style={{ fontFamily: font.display, fontSize: story ? 150 : 100, fontWeight: 800, lineHeight: 1, color: sb >= sa ? palette.text : palette.muted }}>{sb}</span>
-                </div>
+                <div style={{ display: 'flex', flexGrow: 1, minHeight: story ? 40 : 20 }} />
 
-                {/* rounds: value + bar | label | bar + value */}
+                {/* rounds */}
                 {config.show.stats ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: rowGap, marginTop: story ? 64 : 30 }}>
+                    <div style={{ display: 'flex', flexShrink: 0, flexDirection: 'column', width: inner, gap: rowGap }}>
                         {rounds.map((r) => {
-                            const max = Math.max(r.a, r.b, 1);
-                            const aWins = r.a !== r.b && (r.lowerWins ? r.a < r.b : r.a > r.b);
-                            const bWins = r.a !== r.b && !aWins;
-                            const f = r.format ?? fmtCompact;
+                            const f = r.format ?? fmt;
+                            const value = (v: number, lit: boolean) => (
+                                <span
+                                    style={{
+                                        display: 'flex',
+                                        justifyContent: 'center',
+                                        width: 250,
+                                        fontFamily: font.display,
+                                        fontSize: story ? 46 : 38,
+                                        fontWeight: lit ? 800 : 600,
+                                        letterSpacing: -0.5,
+                                        color: lit ? better : muted,
+                                    }}
+                                >
+                                    {f(v)}
+                                </span>
+                            );
                             return (
-                                <div key={r.label} style={{ display: 'flex', alignItems: 'center', height: story ? 52 : 40 }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 14, width: side }}>
-                                        <span style={{ fontFamily: font.display, fontSize: story ? 38 : 32, fontWeight: aWins ? 800 : 500, color: aWins ? palette.text : palette.muted }}>{f(r.a)}</span>
-                                        <div style={{ display: 'flex', justifyContent: 'flex-end', width: barMax }}>
-                                            <div style={{ width: Math.max(6, (barMax * r.a) / max), height: story ? 22 : 18, borderRadius: 4, backgroundColor: aWins || !bWins ? ca : alpha(ca, 0.5) }} />
-                                        </div>
+                                <div
+                                    key={r.label}
+                                    style={{
+                                        display: 'flex',
+                                        flexShrink: 0,
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        height: rowH,
+                                        padding: '0 24px',
+                                        borderRadius: 24,
+                                        backgroundColor: glass,
+                                        border: `2px solid ${glassLine}`,
+                                    }}
+                                >
+                                    {value(r.a, r.a > r.b)}
+                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                                        <Icon name={ROUND_ICONS[r.label] ?? 'trophy'} color={muted} size={story ? 30 : 26} />
+                                        <span
+                                            style={{
+                                                fontFamily: 'Geist',
+                                                fontSize: story ? 18 : 15,
+                                                fontWeight: 800,
+                                                letterSpacing: 2.5,
+                                                textTransform: 'uppercase',
+                                                color: muted,
+                                            }}
+                                        >
+                                            {r.label}
+                                        </span>
                                     </div>
-                                    <div style={{ display: 'flex', justifyContent: 'center', width: mid, fontFamily: 'Geist Mono', fontSize: story ? 21 : 18, color: palette.muted }}>{r.label}</div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, width: side }}>
-                                        <div style={{ display: 'flex', width: barMax }}>
-                                            <div style={{ width: Math.max(6, (barMax * r.b) / max), height: story ? 22 : 18, borderRadius: 4, backgroundColor: bWins || !aWins ? cb : alpha(cb, 0.5) }} />
-                                        </div>
-                                        <span style={{ fontFamily: font.display, fontSize: story ? 38 : 32, fontWeight: bWins ? 800 : 500, color: bWins ? palette.text : palette.muted }}>{f(r.b)}</span>
-                                    </div>
+                                    {value(r.b, r.b > r.a)}
                                 </div>
                             );
                         })}
                     </div>
                 ) : null}
 
-                {config.show.heatmap ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: story ? 24 : 14, marginTop: story ? 64 : 30 }}>
-                        {[
-                            { s: A, c: ca },
-                            { s: B, c: cb },
-                        ].map(({ s, c }) => (
-                            <div key={s.username} style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-                                <div style={{ width: 16, height: 16, borderRadius: 4, backgroundColor: c }} />
-                                <Heatmap days={s.days} palette={palette} width={inner - 34} gap={story ? 4 : 3} months={false} ramp={ramp(c)} />
+                {/* activity, story only: there is room for it there */}
+                {showHeat ? (
+                    <div style={{ display: 'flex', flexShrink: 0, flexDirection: 'column', width: inner, gap: 16, marginTop: 36 }}>
+                        {[A, B].map((s) => (
+                            <div key={s.username} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                <span style={{ fontFamily: 'Geist', fontSize: 17, fontWeight: 700, letterSpacing: 2, color: muted }}>{`@${s.username}`}</span>
+                                <HeatmapYear days={s.days} palette={palette} width={inner} gap={4} months={false} />
                             </div>
                         ))}
                     </div>
                 ) : null}
 
-                <div style={{ display: 'flex', flexGrow: 1, minHeight: 28 }} />
-                <Footer config={config} palette={palette} qr={qr} quoteFont={font.display} qrSize={story ? 140 : 112} />
+                <div style={{ display: 'flex', flexGrow: 1, minHeight: story ? 36 : 18 }} />
+
+                {/* footer */}
+                <div
+                    style={{
+                        display: 'flex',
+                        flexShrink: 0,
+                        width: inner,
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-end',
+                        paddingTop: story ? 26 : 18,
+                        borderTop: `2px solid ${glassLine}`,
+                    }}
+                >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontFamily: 'Geist' }}>
+                        <span style={{ fontSize: story ? 18 : 15, fontWeight: 700, letterSpacing: 2, color: muted }}>GENERATED ON DEVRECAP</span>
+                        <span style={{ fontSize: story ? 30 : 26, fontWeight: 800, letterSpacing: 4, color: palette.text }}>DEVRECAP.SITE</span>
+                    </div>
+                    {config.show.qr && qr ? <Qr qr={qr} size={story ? 130 : 100} palette={palette} /> : null}
+                </div>
             </div>
         </div>
     );

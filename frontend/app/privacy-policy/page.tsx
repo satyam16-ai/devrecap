@@ -35,7 +35,7 @@ export default function PrivacyPage() {
                 card for a public username, just as anyone can view that public profile.
             </p>
 
-            <h2>Payments</h2>
+            <h2>Spotlight</h2><p>We store your bids, placement consent, account notifications, payment references and reports. A featured card, including its quote and background, is public during placement and can appear in Spotlight history. Contact support to request removal.</p><h2>Payments</h2>
             <p>Payments are handled by Razorpay. Your card, UPI and bank details go directly to Razorpay and never reach our servers.</p>
 
             <h2>Your choices</h2>
