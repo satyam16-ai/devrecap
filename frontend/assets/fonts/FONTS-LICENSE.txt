@@ -1,0 +1,8 @@
+Fonts in this folder are used only on the server to render recap card images.
+All are licensed under the SIL Open Font License 1.1: https://openfontlicense.org
+
+geist-*.ttf        Geist / Geist Mono   (c) Vercel, in collaboration with basement.studio
+bricolage-*.ttf    Bricolage Grotesque  (c) The Bricolage Grotesque Project Authors
+playfair-*.ttf     Playfair Display     (c) The Playfair Display Project Authors
+anton-400.ttf      Anton                (c) The Anton Project Authors
+pixel-400.ttf      Press Start 2P       (c) The Press Start 2P Project Authors (CodeMan38)

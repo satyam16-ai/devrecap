@@ -1,30 +1,48 @@
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import type { Metadata } from 'next';
+import { LegalPage } from '@/components/site/LegalPage';
+import { SUPPORT_EMAIL } from '@/lib/site';
 
-export default function PrivacyPolicy() {
+export const metadata: Metadata = { title: 'Privacy policy', alternates: { canonical: '/privacy-policy' } };
+
+export default function PrivacyPage() {
     return (
-        <div className="min-h-screen bg-slate-950 text-white font-[family-name:var(--font-geist-sans)] selection:bg-purple-500/30 overflow-x-hidden flex flex-col">
-            <Navbar />
-            <main className="pt-32 pb-20 px-6 max-w-4xl mx-auto flex-1 w-full">
-                <h1 className="text-4xl md:text-5xl font-bold mb-8 bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
-                    Privacy Policy
-                </h1>
+        <LegalPage title="Privacy policy">
+            <p>We collect as little as we can to make your cards and keep your purchases safe. We do not sell your data or use it for advertising.</p>
 
-                <div className="prose prose-invert prose-lg max-w-none text-slate-300">
-                    <p className="mb-6">DevRecap respects your privacy.</p>
+            <h2>What we collect</h2>
+            <ul>
+                <li>
+                    <strong>Account:</strong> when you sign in with Google or GitHub (through Firebase Authentication) we receive your user id,
+                    name, email and profile photo. We do not receive or store your passwords or GitHub access tokens.
+                </li>
+                <li>
+                    <strong>Purchases:</strong> for each paid card we store the card design, the public stats it shows, the amount and the
+                    Razorpay order and payment ids.
+                </li>
+                <li>
+                    <strong>Uploads:</strong> background photos you upload are re-encoded and stored to render your card. Photos not used in a paid
+                    card are deleted after 24 hours.
+                </li>
+                <li>
+                    <strong>Usage:</strong> we use Google Analytics to count visits, and keep short-lived server logs with IP addresses to prevent
+                    abuse.
+                </li>
+            </ul>
 
-                    <p className="mb-6">We only collect the minimum information required to provide our services. This may include your name, email address, and authentication details when you sign in using Google or GitHub. We do not store your GitHub access tokens permanently.</p>
+            <h2>Public developer data</h2>
+            <p>
+                Cards are built from public GitHub and LeetCode profile data. We cache it for a few hours to keep the site fast. Anyone can make a
+                card for a public username, just as anyone can view that public profile.
+            </p>
 
-                    <p className="mb-6">Payment processing is handled securely by third-party payment gateways. DevRecap does not store your card or payment details.</p>
+            <h2>Payments</h2>
+            <p>Payments are handled by Razorpay. Your card, UPI and bank details go directly to Razorpay and never reach our servers.</p>
 
-                    <p className="mb-6">We may temporarily process GitHub public data to generate your recap card. This data is not sold, shared, or used for advertising.</p>
-
-                    <p className="mb-6">By using DevRecap, you agree to this Privacy Policy. We may update this policy from time to time.</p>
-
-                    <p className="mb-6">If you have any questions, contact us using the details provided on the Contact Us page.</p>
-                </div>
-            </main>
-            <Footer />
-        </div>
+            <h2>Your choices</h2>
+            <p>
+                To delete your account data and purchase history, email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> from the address
+                you signed in with. We will confirm within 7 days. We may keep payment records where the law requires it.
+            </p>
+        </LegalPage>
     );
 }

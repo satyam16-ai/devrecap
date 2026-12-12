@@ -1,498 +1,301 @@
-"use client";
+import Link from 'next/link';
+import { ArrowRight, Check, DownloadSimple, PaintBrush, Sword, UserCircle } from '@phosphor-icons/react/ssr';
+import { SiteHeader } from '@/components/site/SiteHeader';
+import { SiteFooter } from '@/components/site/SiteFooter';
+import { StartForm } from '@/components/landing/StartForm';
+import { Reveal } from '@/components/landing/Reveal';
+import { CardImage } from '@/components/cards/CardImage';
+import { sampleCardUrl } from '@/lib/cards/urls';
+import { currentYear } from '@/lib/stats/derive';
+import { PRICE_LABEL } from '@/lib/pricing';
 
-import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
-import { Loader2, ArrowRight, Zap, Trophy, Share2, Github, Code, AlertCircle, Mail, CheckCircle } from "lucide-react";
-import Link from "next/link";
-import axios from "axios";
-import { motion, AnimatePresence, Variants } from "framer-motion";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import ThreeDCard from "@/components/ThreeDCard";
-import OfferPopup from "@/components/OfferPopup";
+// Static, but re-rendered hourly so the sample cards move to the new year on 1 January.
+export const revalidate = 3600;
 
-import { THEMES, FONTS } from "@/lib/constants";
-
-// Configuration for whom to fetch and how to style them
-const LEGEND_CONFIG = [
-  {
-    username: "torvalds",
-    theme: THEMES[10], // Matrix
-    font: FONTS[3], // Fira Code
-  },
-  {
-    username: "gaearon",
-    theme: THEMES[9], // Cotton Candy
-    font: FONTS[0], // Sans
-  },
-  {
-    username: "gvanrossum",
-    theme: THEMES[3], // Forest
-    font: FONTS[2], // Space Grotesk
-  }
+const GALLERY = [
+    { template: 'pulse', name: 'Pulse', blurb: 'Big number, full-year heatmap', users: ['sindresorhus'], palette: 'glacier', font: 'geist' },
+    { template: 'bento', name: 'Bento', blurb: 'Your year in tiles', users: ['shadcn'], palette: 'ember', font: 'bricolage' },
+    { template: 'terminal', name: 'Terminal', blurb: 'Straight from the CLI', users: ['lee215'], platform: 'leetcode' as const, palette: 'moss', font: 'geist-mono' },
+    { template: 'poster', name: 'Poster', blurb: 'Type first, built to be seen', users: ['leerob'], palette: 'cobalt', font: 'anton' },
 ];
 
-// Animation Variants
-const containerVariants: Variants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-      delayChildren: 0.3,
+const LEGENDS = [
+    { user: 'torvalds', name: 'Linus Torvalds', note: 'Creator of Linux and Git', palette: 'carbon', template: 'poster', font: 'playfair' },
+    { user: 'gaearon', name: 'Dan Abramov', note: 'React core alumnus', palette: 'volt', template: 'pulse', font: 'geist' },
+    { user: 'shadcn', name: 'shadcn', note: 'Creator of shadcn/ui', palette: 'daylight', template: 'bento', font: 'geist' },
+    { user: 'leerob', name: 'Lee Robinson', note: 'Developer educator', palette: 'aurora', template: 'terminal', font: 'geist-mono' },
+];
+
+const FAQ = [
+    {
+        q: 'Is the preview really free?',
+        a: 'Yes. Try every template, palette and typeface as often as you like. Previews carry a watermark; the HD download does not.',
     },
-  },
-};
-
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 100 } },
-};
-
-const floatVariants: Variants = {
-  initial: { y: 0 },
-  animate: {
-    y: [-10, 10, -10],
-    transition: {
-      duration: 6,
-      repeat: Infinity,
-      ease: "easeInOut",
+    {
+        q: `What do I get for ${PRICE_LABEL}?`,
+        a: 'One full-resolution PNG of the exact card you designed, with no watermark: 1080 x 1350 for feeds or 1080 x 1920 for stories. It stays in your account, so you can download it again later.',
     },
-  },
-};
-
+    {
+        q: 'Do you need access to my GitHub account?',
+        a: 'No. We only read your public profile and public contribution graph. Private contributions show up only if you have turned on "Include private contributions" in your GitHub profile settings.',
+    },
+    {
+        q: 'Why does my LeetCode heatmap look emptier than expected?',
+        a: 'Some LeetCode profiles hide their yearly calendar. When that happens we fall back to your recent public submission history, which covers roughly the last twelve months.',
+    },
+    {
+        q: 'How do I pay?',
+        a: 'Through Razorpay: UPI, cards, net banking and popular wallets. We never see or store your card details.',
+    },
+    {
+        q: 'What if the payment goes through but the download fails?',
+        a: 'Every paid card is saved under My cards, and we double-check payments with Razorpay, so you can download it again from any device. If something still goes wrong, email us and we will fix it or refund you.',
+    },
+];
 
 export default function Home() {
-  const router = useRouter();
-  const [username, setUsername] = useState("");
-  const [platform, setPlatform] = useState<'github' | 'leetcode'>('github');
-  const [loading, setLoading] = useState(false);
-  const [previewStats, setPreviewStats] = useState(null);
-  const [isMobile, setIsMobile] = useState(false);
+    const year = currentYear();
 
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
-  // Real Hall of Fame Data
-  const [legendsData, setLegendsData] = useState<any[]>([]);
-  const [legendsLoading, setLegendsLoading] = useState(true);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const container = e.currentTarget;
-    const scrollLeft = container.scrollLeft;
-    const itemWidth = container.scrollWidth / (legendsData.length || 3);
-    const newIndex = Math.round(scrollLeft / itemWidth);
-    if (newIndex !== activeIndex) {
-      setActiveIndex(newIndex);
-    }
-  };
-
-  const scrollToIndex = (index: number) => {
-    if (!scrollRef.current) return;
-    const container = scrollRef.current;
-    const itemWidth = container.scrollWidth / (legendsData.length || 3);
-    container.scrollTo({
-      left: index * itemWidth,
-      behavior: 'smooth'
-    });
-  };
-
-  useEffect(() => {
-    const fetchLegends = async () => {
-      try {
-        // v=3 ensures we bypass any stale cached response and get fresh data with new token
-        const response = await axios.get("/api/hall-of-fame?v=3");
-        // The API sends a theme id; cards need the full theme/font objects
-        const legendsWithFonts = (Array.isArray(response.data) ? response.data : []).map((item: any) => ({
-          ...item,
-          theme: THEMES.find(t => t.id === item.theme) ?? THEMES[0],
-          font: FONTS[0],
-          customImage: null
-        }));
-        setLegendsData(legendsWithFonts);
-      } catch (error) {
-        console.error("Error fetching legends:", error);
-      } finally {
-        setLegendsLoading(false);
-      }
-    };
-
-    fetchLegends();
-  }, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!username.trim()) return;
-    setLoading(true);
-
-    // Mobile check to skip preview and go straight to editor
-    const isMobile = window.innerWidth < 768; // standard md breakpoint
-
-    if (isMobile) {
-      router.push(`/dashboard?username=${username}&platform=${platform}`);
-      return;
-    }
-
-    try {
-      const response = await axios.get("/api/stats", {
-        params: { username, platform }
-      });
-      // Attach platform to response data for preview mapping
-      setPreviewStats({ ...response.data, platform });
-    } catch (err) {
-      console.error(err);
-      alert("User not found or error fetching stats.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleEdit = () => {
-    if (username) {
-      router.push(`/dashboard?username=${username}&platform=${platform}`);
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-slate-950 text-white font-[family-name:var(--font-geist-sans)] selection:bg-purple-500/30 overflow-x-hidden relative">
-      <OfferPopup />
-      <Navbar />
-
-      {/* Animated Background Gradients */}
-      <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600/10 rounded-full blur-[40px] md:blur-[120px] animate-pulse" style={{ animationDuration: '4s' }}></div>
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-600/10 rounded-full blur-[40px] md:blur-[120px] animate-pulse" style={{ animationDuration: '7s' }}></div>
-      </div>
-
-      {/* Hero Section */}
-      <main className="pt-28 pb-20 px-6 max-w-7xl mx-auto flex flex-col items-center relative gap-8 lg:gap-12">
-
-        <div className="flex flex-col lg:flex-row items-center gap-12 w-full">
-          {/* Left Column: Content */}
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-            className="flex-1 flex flex-col items-center lg:items-start text-center lg:text-left z-10"
-          >
-            <motion.div
-              variants={itemVariants}
-              className="flex items-center gap-2 px-3 py-1 bg-slate-900/50 border border-slate-700/50 rounded-full text-sm text-slate-300 mb-6 backdrop-blur-sm self-center lg:self-start hover:border-blue-500/50 transition-colors cursor-default"
-            >
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-              </span>
-              <span>v2.0 Now Available</span>
-            </motion.div>
-
-            <motion.h1
-              variants={itemVariants}
-              className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tight mb-6"
-            >
-              <span className="bg-gradient-to-b from-white to-slate-400 bg-clip-text text-transparent">
-                Your Dev Story,
-              </span>
-              <br />
-              <span className="bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 bg-clip-text text-transparent bg-[length:200%_auto] animate-[gradient_4s_ease_infinite]">
-                Summarized.
-              </span>
-            </motion.h1>
-
-            <motion.p
-              variants={itemVariants}
-              className="text-xl text-slate-400 max-w-2xl mb-8 leading-relaxed"
-            >
-              Stop sharing boring GitHub links. Generate a
-              <span className="text-white font-semibold relative inline-block mx-1">
-                professional developer card
-                <span className="absolute bottom-0 left-0 w-full h-[2px] bg-blue-500/50"></span>
-              </span>
-              with your stats, achievements, and coding personality.
-            </motion.p>
-
-            {/* Input Form */}
-            <motion.div
-              variants={itemVariants}
-              className="w-full max-w-md relative group z-10"
-            >
-              {/* Platform Switcher */}
-              <div className="flex justify-center mb-6 relative z-20">
-                <div className="bg-slate-900/80 p-1.5 rounded-full border border-slate-800 flex relative backdrop-blur-md shadow-inner">
-                  <motion.div
-                    className="absolute top-1.5 bottom-1.5 bg-slate-700 rounded-full shadow-md"
-                    initial={false}
-                    animate={{
-                      left: platform === 'github' ? '6px' : '50%',
-                      width: 'calc(50% - 6px)',
-                      x: platform === 'github' ? 0 : 0
-                    }}
-                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setPlatform('github')}
-                    className={`relative z-10 px-8 py-2 rounded-full text-sm font-bold transition-colors duration-300 ${platform === 'github' ? 'text-white' : 'text-slate-400 hover:text-slate-200'}`}
-                  >
-                    GitHub
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPlatform('leetcode')}
-                    className={`relative z-10 px-8 py-2 rounded-full text-sm font-bold transition-colors duration-300 ${platform === 'leetcode' ? 'text-white' : 'text-slate-400 hover:text-slate-200'}`}
-                  >
-                    LeetCode
-                  </button>
-                </div>
-              </div>
-
-              <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 rounded-full blur opacity-40 group-hover:opacity-100 transition duration-500 group-hover:duration-200 pointer-events-none"></div>
-              <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full relative">
-                <div className="relative flex bg-slate-950 rounded-full p-2 border border-slate-800 shadow-2xl transition-all focus-within:border-purple-500/50 focus-within:ring-2 focus-within:ring-purple-500/20">
-                  {platform === 'github' ? (
-                    <Github className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
-                  ) : (
-                    <Code className="absolute left-6 top-1/2 -translate-y-1/2 text-orange-500 w-5 h-5" />
-                  )}
-                  <input
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder={`${platform === 'github' ? 'GitHub' : 'LeetCode'} Username`}
-                    className="flex-1 bg-transparent border-none outline-none pl-14 pr-6 text-white placeholder-slate-500 font-medium h-12"
-                  />
-                </div>
-
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  type="submit"
-                  disabled={loading}
-                  aria-label="Generate Recap Card"
-                  className="relative rounded-full bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 p-[1px] h-14 w-full mt-2 overflow-hidden group shadow-lg shadow-purple-500/20"
-                >
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full duration-1000 transition-transform"></div>
-                  <div className="relative h-full w-full bg-slate-950 rounded-full flex items-center justify-center gap-2 group-hover:bg-slate-900 transition-colors duration-300">
-                    {loading ? (
-                      <Loader2 className="animate-spin w-5 h-5 text-white" />
-                    ) : (
-                      <>
-                        <span className="font-bold text-white tracking-wide">Generate Recap</span>
-                        <ArrowRight className="w-4 h-4 text-purple-400 group-hover:translate-x-1 transition-transform" />
-                      </>
-                    )}
-                  </div>
-                </motion.button>
-              </form>
-            </motion.div>
-          </motion.div>
-
-          {/* Right Column: 3D Card */}
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            variants={itemVariants}
-            className="flex-1 w-full flex justify-center lg:justify-end hidden md:flex z-0 pointer-events-auto relative perspective-[2000px]"
-          >
-            <motion.div
-              variants={isMobile ? {} : floatVariants}
-              initial="initial"
-              animate="animate"
-              className="scale-[0.65] lg:scale-[0.85] origin-top md:origin-center lg:origin-top-right relative z-10"
-            >
-              {/* 3D Card Glow Effect */}
-              <div className="absolute inset-0 bg-gradient-to-tr from-blue-500 to-purple-500 blur-[100px] opacity-20 -z-10 rounded-full"></div>
-              <ThreeDCard stats={previewStats} onEdit={handleEdit} />
-            </motion.div>
-          </motion.div>
-        </div>
-
-        {/* LEGENDS SECTION */}
-        <div id="hall-of-fame" className="w-full mt-32 mb-12 relative scroll-mt-24">
-          <div className="text-center mb-8">
-            <motion.h2
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-3xl md:text-5xl font-black bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent mb-4"
-            >
-              Hall of Fame
-            </motion.h2>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1 }}
-              className="text-slate-400 max-w-xl mx-auto"
-            >
-              See how the legends of open source look on DevRecap. Unique styles for unique minds.
-            </motion.p>
-          </div>
-
-          <div className="w-full flex justify-center px-0 md:px-4 pb-20 pt-0">
-            <div
-              ref={scrollRef}
-              onScroll={handleScroll}
-              className="flex flex-row flex-nowrap overflow-x-auto overflow-y-hidden snap-x snap-mandatory items-center justify-start gap-6 md:gap-12 w-full max-w-7xl no-scrollbar px-8 md:px-0 py-24 md:py-12 min-h-[450px] md:min-h-[550px]"
-            >
-              {legendsLoading ? (
-                // Loading Skeletons
-                [1, 2, 3].map((_, i) => (
-                  <div key={i} className="animate-pulse opacity-50 shrink-0 snap-center scale-[0.6] md:scale-[0.65]">
-                    <div className="w-[450px] h-[600px] bg-slate-900 rounded-[2rem] border border-slate-800" />
-                  </div>
-                ))
-              ) : (
-                legendsData.map((legend, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, y: 50, rotateX: 10 }}
-                    whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
-                    viewport={{ once: true, margin: "-100px" }}
-                    transition={{ delay: i * 0.15, type: "spring", damping: 20 }}
-                    className="relative group shrink-0 snap-center"
-                  >
+    return (
+        <>
+            <SiteHeader />
+            <main id="main">
+                {/* Hero */}
+                <section className="relative overflow-hidden">
                     <div
-                      className="relative cursor-pointer transition-all duration-500 hover:-translate-y-4 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.5)] scale-[0.6] md:scale-[0.65]"
-                    >
-                      <ThreeDCard
-                        stats={legend as any}
-                        theme={legend.theme}
-                        font={legend.font}
-                        isPremium={true}
-                        customImage={null}
-                        options={{
-                          showAvatar: true, showBio: true, showHeatmap: true, showStats: true, showBadges: true, qrType: 'github', activityType: 'heatmap'
-                        }}
-                      />
+                        aria-hidden
+                        className="pointer-events-none absolute -right-40 -top-40 size-[720px] rounded-full bg-[radial-gradient(closest-side,rgba(212,255,58,0.10),transparent)]"
+                    />
+                    <div className="mx-auto grid max-w-[1240px] items-center gap-14 px-5 pb-20 pt-12 md:px-8 lg:min-h-[calc(100dvh-64px)] lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:pb-16 lg:pt-10">
+                        <div className="rise">
+                            <h1 className="max-w-[12ch] text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-[72px]">
+                                Your year in code, on one card.
+                            </h1>
+                            <p className="mt-6 max-w-[44ch] text-lg leading-relaxed text-fg-muted">
+                                Type a GitHub or LeetCode username. Get a recap card with your heatmap, streaks and stats, ready to post.
+                            </p>
+                            <StartForm className="mt-9" />
+                        </div>
+
+                        <div className="rise rise-delay relative mx-auto w-full max-w-[460px] lg:mr-0">
+                            <div className="relative">
+                                <div className="absolute -left-10 top-10 hidden w-[78%] -rotate-[7deg] opacity-80 sm:block">
+                                    <CardImage
+                                        src={sampleCardUrl({ users: ['torvalds'], template: 'bento', palette: 'ember', font: 'bricolage', year })}
+                                        alt="Sample Bento card for torvalds in the Ember palette"
+                                        className="shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)]"
+                                    />
+                                </div>
+                                <CardImage
+                                    priority
+                                    src={sampleCardUrl({ users: ['gaearon'], template: 'pulse', palette: 'volt', font: 'geist', year })}
+                                    alt={`Sample Pulse card showing gaearon's ${year} GitHub year`}
+                                    className="relative rotate-[2deg] ring-1 ring-white/10 shadow-[0_50px_100px_-30px_rgba(0,0,0,0.95)] sm:ml-14"
+                                />
+                            </div>
+                        </div>
                     </div>
-                  </motion.div>
-                ))
-              )}
-            </div>
-          </div>
+                </section>
 
-          {/* Dots Navigation */}
-          {!legendsLoading && legendsData.length > 1 && (
-            <div className="flex justify-center gap-3 mt-4">
-              {legendsData.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => scrollToIndex(i)}
-                  className={`h-2 rounded-full transition-all duration-300 ${activeIndex === i
-                    ? "w-8 bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.5)]"
-                    : "w-2 bg-slate-700 hover:bg-slate-600"
-                    }`}
-                  aria-label={`Go to slide ${i + 1}`}
-                  aria-current={activeIndex === i ? 'true' : 'false'}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+                {/* Template gallery: horizontal scroll-snap row */}
+                <section id="templates" className="scroll-mt-20 border-t border-line py-24">
+                    <div className="mx-auto max-w-[1240px] px-5 md:px-8">
+                        <Reveal>
+                            <h2 className="max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-[-0.035em] md:text-5xl">
+                                Four layouts, ten palettes, six typefaces.
+                            </h2>
+                            <p className="mt-4 max-w-[52ch] text-fg-muted">
+                                Mix them however you like, switch between feed and story sizes, add your own photo and a short line about your year.
+                            </p>
+                        </Reveal>
+                    </div>
+                    <div className="mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 [scrollbar-width:none] md:px-8 xl:mx-auto xl:max-w-[1240px] xl:overflow-visible">
+                        {GALLERY.map((g, i) => (
+                            <Reveal key={g.template} delay={i * 0.06} className="w-[72vw] max-w-[290px] shrink-0 snap-start xl:w-auto xl:max-w-none xl:flex-1">
+                                <Link href={`/create?u=${g.users[0]}&p=${g.platform ?? 'github'}&t=${g.template}&c=${g.palette}`} className="group block rounded-[var(--radius-tile)]">
+                                    <CardImage
+                                        src={sampleCardUrl({ users: g.users, platform: g.platform, template: g.template, palette: g.palette, font: g.font, year })}
+                                        alt={`${g.name} template sample`}
+                                        className="ring-1 ring-white/5 transition duration-500 group-hover:-translate-y-1 group-hover:ring-white/15"
+                                    />
+                                    <div className="mt-4 flex items-baseline justify-between gap-3">
+                                        <h3 className="font-medium">{g.name}</h3>
+                                        <span className="text-sm text-fg-subtle">{g.platform === 'leetcode' ? 'LeetCode' : 'GitHub'}</span>
+                                    </div>
+                                    <p className="mt-1 text-sm text-fg-muted">{g.blurb}</p>
+                                </Link>
+                            </Reveal>
+                        ))}
+                    </div>
+                </section>
 
-        {/* Feature Grid */}
-        <div id="features" className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12 w-full text-left scroll-mt-24">
-          {[
-            { title: "Smart Analysis", desc: "We analyze your commit times, languages, and streaks to find your coding persona.", icon: <Zap className="w-6 h-6 text-yellow-400" /> },
-            { title: "Visual Wrapper", desc: "Turn raw data into beautiful, shareable images for Twitter and LinkedIn.", icon: <Share2 className="w-6 h-6 text-blue-400" /> },
-            { title: "Gamification", desc: "Unlock achievements like 'Night Owl' and earn rankings based on consistency.", icon: <Trophy className="w-6 h-6 text-purple-400" /> },
-          ].map((feature, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.2 }}
-              whileHover={{ y: -5, backgroundColor: "rgba(30, 41, 59, 0.8)" }}
-              className="p-8 rounded-3xl bg-slate-900/50 border border-slate-800 backdrop-blur-sm transition-all duration-300 group"
-            >
-              <div className="mb-4 bg-slate-800 w-12 h-12 rounded-xl flex items-center justify-center border border-slate-700 group-hover:scale-110 transition-transform duration-300">
-                {feature.icon}
-              </div>
-              <h3 className="text-xl font-bold text-white mb-2">{feature.title}</h3>
-              <p className="text-slate-400 leading-relaxed group-hover:text-slate-300 transition-colors">{feature.desc}</p>
-            </motion.div>
-          ))}
-        </div>
+                {/* How it works: sticky heading, stacked rows */}
+                <section className="border-t border-line py-24">
+                    <div className="mx-auto grid max-w-[1240px] gap-12 px-5 md:px-8 lg:grid-cols-[0.9fr_1.1fr]">
+                        <div className="lg:sticky lg:top-28 lg:self-start">
+                            <Reveal>
+                                <h2 className="max-w-[14ch] text-4xl font-semibold leading-[1.05] tracking-[-0.035em] md:text-5xl">
+                                    From username to post in a minute.
+                                </h2>
+                            </Reveal>
+                        </div>
+                        <ol className="flex flex-col gap-4">
+                            {[
+                                {
+                                    icon: UserCircle,
+                                    title: 'Enter your username',
+                                    body: 'We pull your public GitHub contributions or LeetCode submissions for any year since you joined.',
+                                },
+                                {
+                                    icon: PaintBrush,
+                                    title: 'Make it yours',
+                                    body: 'Pick a layout, palette and typeface. Toggle what shows, upload a background photo, add a quote.',
+                                },
+                                {
+                                    icon: DownloadSimple,
+                                    title: 'Download in HD',
+                                    body: `Happy with the preview? Pay ${PRICE_LABEL} and get the full-resolution card without the watermark.`,
+                                },
+                            ].map((s, i) => (
+                                <Reveal key={s.title} delay={i * 0.08}>
+                                    <li className="flex gap-5 rounded-[var(--radius-surface)] border border-line bg-ink-900 p-6 md:p-8">
+                                        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ink-800 text-volt">
+                                            <s.icon size={22} weight="duotone" />
+                                        </span>
+                                        <div>
+                                            <h3 className="text-xl font-medium tracking-tight">{s.title}</h3>
+                                            <p className="mt-2 max-w-[48ch] leading-relaxed text-fg-muted">{s.body}</p>
+                                        </div>
+                                    </li>
+                                </Reveal>
+                            ))}
+                        </ol>
+                    </div>
+                </section>
 
-        {/* Report an Issue Section */}
-        <motion.div
-          id="report-issue"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="mt-24 w-full scroll-mt-24"
-        >
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-red-500/10 via-orange-500/10 to-yellow-500/10 border border-red-500/20 p-12">
-            {/* Background Pattern */}
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(239,68,68,0.1),transparent_50%)]" />
+                {/* Hall of Fame: staggered row */}
+                <section id="hall-of-fame" className="scroll-mt-20 border-t border-line py-24">
+                    <div className="mx-auto max-w-[1240px] px-5 md:px-8">
+                        <Reveal>
+                            <h2 className="text-4xl font-semibold leading-[1.05] tracking-[-0.035em] md:text-5xl">Hall of Fame</h2>
+                            <p className="mt-4 max-w-[50ch] text-fg-muted">
+                                Live {year} cards for a few developers whose work most of us run every day.
+                            </p>
+                        </Reveal>
+                        <div className="mt-14 grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4">
+                            {LEGENDS.map((l, i) => (
+                                <Reveal key={l.user} delay={i * 0.07} className={i % 2 === 1 ? 'lg:mt-16' : ''}>
+                                    <Link href={`/u/github/${l.user}`} className="group block rounded-[var(--radius-tile)]">
+                                        <CardImage
+                                            src={sampleCardUrl({ users: [l.user], template: l.template, palette: l.palette, font: l.font, year })}
+                                            alt={`${l.name}'s ${year} recap card`}
+                                            className="ring-1 ring-white/5 transition duration-500 group-hover:-translate-y-1 group-hover:ring-white/15"
+                                        />
+                                        <h3 className="mt-4 font-medium">{l.name}</h3>
+                                        <p className="mt-0.5 text-sm text-fg-muted">{l.note}</p>
+                                    </Link>
+                                </Reveal>
+                            ))}
+                        </div>
+                    </div>
+                </section>
 
-            <div className="relative z-10 max-w-3xl mx-auto text-center">
-              <motion.div
-                initial={{ scale: 0 }}
-                whileInView={{ scale: 1 }}
-                viewport={{ once: true }}
-                className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-red-500/20 border border-red-500/30 mb-6"
-              >
-                <AlertCircle className="w-8 h-8 text-red-400" />
-              </motion.div>
+                {/* Battle teaser: full-bleed band */}
+                <section className="border-t border-line bg-ink-900">
+                    <div className="mx-auto grid max-w-[1240px] items-center gap-12 px-5 py-24 md:px-8 lg:grid-cols-[1fr_1fr]">
+                        <Reveal className="order-2 mx-auto w-full max-w-[440px] lg:order-1">
+                            <CardImage
+                                src={sampleCardUrl({ users: ['shadcn', 'leerob'], template: 'versus', palette: 'volt', font: 'geist', year })}
+                                alt={`Battle card comparing shadcn and leerob in ${year}`}
+                                className="ring-1 ring-white/10 shadow-[0_50px_100px_-40px_rgba(0,0,0,0.95)]"
+                            />
+                        </Reveal>
+                        <Reveal delay={0.1} className="order-1 lg:order-2">
+                            <Sword size={32} weight="duotone" className="text-volt" />
+                            <h2 className="mt-5 max-w-[14ch] text-4xl font-semibold leading-[1.05] tracking-[-0.035em] md:text-5xl">
+                                Settle it with a battle card.
+                            </h2>
+                            <p className="mt-5 max-w-[44ch] text-lg leading-relaxed text-fg-muted">
+                                Put two developers side by side: contributions, streaks, active days and more, scored round by round.
+                            </p>
+                            <Link
+                                href="/battle"
+                                className="group mt-8 inline-flex h-12 items-center gap-2 rounded-full border border-line-strong bg-ink-850 px-6 font-medium transition hover:border-fg-subtle active:scale-[0.98]"
+                            >
+                                Start a battle
+                                <ArrowRight size={18} weight="bold" className="transition-transform group-hover:translate-x-0.5" />
+                            </Link>
+                        </Reveal>
+                    </div>
+                </section>
 
-              <h2 className="text-4xl md:text-5xl font-bold text-white mb-4">
-                Found a Bug?
-              </h2>
-              <p className="text-lg text-slate-300 mb-8 leading-relaxed">
-                Help us improve DevRecap! Report issues, suggest features, or contribute to making this tool better for everyone.
-              </p>
+                {/* Pricing: one wide panel */}
+                <section id="pricing" className="scroll-mt-20 border-t border-line py-24">
+                    <div className="mx-auto max-w-[1240px] px-5 md:px-8">
+                        <Reveal>
+                            <div className="grid overflow-hidden rounded-[var(--radius-surface)] border border-line md:grid-cols-[0.9fr_1.1fr]">
+                                <div className="relative flex flex-col justify-between gap-10 bg-volt p-8 text-volt-ink md:p-12">
+                                    <div>
+                                        <p className="text-sm font-medium uppercase tracking-[0.14em] opacity-70">Pricing</p>
+                                        <h2 className="mt-4 max-w-[12ch] text-4xl font-semibold leading-[1.02] tracking-[-0.04em] md:text-5xl">
+                                            Preview free. Pay per card.
+                                        </h2>
+                                    </div>
+                                    <div className="flex items-end gap-3">
+                                        <span className="text-7xl font-semibold leading-none tracking-[-0.05em] md:text-8xl">{PRICE_LABEL}</span>
+                                        <span className="pb-2 text-sm font-medium opacity-70">per HD card</span>
+                                    </div>
+                                </div>
+                                <div className="bg-ink-900 p-8 md:p-12">
+                                    <ul className="flex flex-col gap-5">
+                                        {[
+                                            'Unlimited free previews of every template and palette',
+                                            'Full-resolution PNG, 1080 x 1350 or 1080 x 1920',
+                                            'No watermark on the downloaded card',
+                                            'Saved to your account, download again any time',
+                                            'UPI, cards and net banking through Razorpay',
+                                        ].map((f) => (
+                                            <li key={f} className="flex gap-3.5">
+                                                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-ink-800 text-volt">
+                                                    <Check size={14} weight="bold" />
+                                                </span>
+                                                <span className="text-fg/90">{f}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <p className="mt-8 text-sm text-fg-subtle">No subscription. You only pay for the cards you download.</p>
+                                </div>
+                            </div>
+                        </Reveal>
+                    </div>
+                </section>
 
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                <Link
-                  href="https://github.com/satyam16-ai/devrecap/issues/new"
-                  target="_blank"
-                  className="group flex items-center gap-3 bg-red-500 hover:bg-red-600 text-white px-8 py-4 rounded-full font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-red-500/50"
-                  aria-label="Report issue on GitHub"
-                >
-                  <Github className="w-5 h-5" />
-                  <span>Report on GitHub</span>
-                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </Link>
-
-                <Link
-                  href="mailto:satyamtiwari567890@gmail.com"
-                  className="group flex items-center gap-3 bg-slate-800 hover:bg-slate-700 text-white px-8 py-4 rounded-full font-semibold transition-all duration-300 hover:scale-105 border border-slate-700"
-                  aria-label="Email support"
-                >
-                  <Mail className="w-5 h-5" />
-                  <span>Email Us</span>
-                </Link>
-              </div>
-
-              <div className="mt-8 flex items-center justify-center gap-8 text-sm text-slate-400">
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-green-400" />
-                  <span>Quick Response</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-green-400" />
-                  <span>Open Source</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-green-400" />
-                  <span>Community Driven</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      </main>
-
-      <Footer />
-    </div>
-  );
+                {/* FAQ */}
+                <section className="border-t border-line py-24">
+                    <div className="mx-auto grid max-w-[1240px] gap-10 px-5 md:px-8 lg:grid-cols-[0.9fr_1.1fr]">
+                        <Reveal>
+                            <h2 className="text-4xl font-semibold leading-[1.05] tracking-[-0.035em] md:text-5xl">Questions</h2>
+                        </Reveal>
+                        <div className="divide-y divide-line border-y border-line">
+                            {FAQ.map((f) => (
+                                <details key={f.q} className="group py-1">
+                                    <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-lg py-5 text-lg font-medium [&::-webkit-details-marker]:hidden">
+                                        {f.q}
+                                        <span
+                                            aria-hidden
+                                            className="grid size-8 shrink-0 place-items-center rounded-full border border-line text-fg-muted transition group-open:rotate-45 group-open:border-volt group-open:text-volt"
+                                        >
+                                            +
+                                        </span>
+                                    </summary>
+                                    <p className="max-w-[60ch] pb-6 leading-relaxed text-fg-muted">{f.a}</p>
+                                </details>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            </main>
+            <SiteFooter />
+        </>
+    );
 }

@@ -1,30 +1,67 @@
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { LegalPage } from '@/components/site/LegalPage';
+import { PRICE_LABEL } from '@/lib/pricing';
+import { SUPPORT_EMAIL } from '@/lib/site';
 
-export default function TermsAndConditions() {
+export const metadata: Metadata = { title: 'Terms and conditions', alternates: { canonical: '/terms' } };
+
+export default function TermsPage() {
     return (
-        <div className="min-h-screen bg-slate-950 text-white font-[family-name:var(--font-geist-sans)] selection:bg-purple-500/30 overflow-x-hidden flex flex-col">
-            <Navbar />
-            <main className="pt-32 pb-20 px-6 max-w-4xl mx-auto flex-1 w-full">
-                <h1 className="text-4xl md:text-5xl font-bold mb-8 bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
-                    Terms and Conditions
-                </h1>
+        <LegalPage title="Terms and conditions">
+            <p>
+                These terms cover your use of DevRecap (devrecap.site). By using the site you agree to them. If you do not agree, please do not use
+                the service.
+            </p>
 
-                <div className="prose prose-invert prose-lg max-w-none text-slate-300">
-                    <p className="mb-6">By accessing and using DevRecap, you agree to these Terms and Conditions.</p>
+            <h2>What DevRecap does</h2>
+            <p>
+                DevRecap turns publicly available activity from GitHub and LeetCode into image cards. You can preview any card for free. Previews
+                are lower resolution and carry a watermark.
+            </p>
 
-                    <p className="mb-6">DevRecap provides digital services that generate visual recap cards based on publicly available developer activity. Free and premium features may vary.</p>
+            <h2>Purchases</h2>
+            <ul>
+                <li>
+                    Each HD card costs <strong>{PRICE_LABEL}</strong>, charged once per card. There is no subscription.
+                </li>
+                <li>One payment unlocks one card: the exact design and data shown when you paid. Changing the design later is a new card.</li>
+                <li>Paid cards are saved to your account and can be downloaded again at any time.</li>
+                <li>Payments are processed by Razorpay. Prices are in Indian rupees and include any applicable taxes.</li>
+                <li>
+                    Refunds are covered by our <Link href="/refund">refund policy</Link>.
+                </li>
+            </ul>
 
-                    <p className="mb-6">Premium purchases grant access to a single premium recap card per successful payment. Sharing, reselling, or attempting to bypass payment restrictions is not allowed.</p>
+            <h2>Acceptable use</h2>
+            <ul>
+                <li>Do not try to remove watermarks, bypass payment or access other people&apos;s purchases.</li>
+                <li>Do not use the service to impersonate someone or to harass anyone.</li>
+                <li>Do not send automated traffic that degrades the service for others.</li>
+            </ul>
 
-                    <p className="mb-6">DevRecap is provided “as is” without guarantees of uninterrupted availability or accuracy of third-party data sources.</p>
+            <h2>Your content</h2>
+            <p>
+                If you upload a background photo, you confirm you have the right to use it. We only use it to render your card. Unused uploads are
+                deleted after 24 hours.
+            </p>
 
-                    <p className="mb-6">We reserve the right to modify or discontinue any part of the service without prior notice.</p>
+            <h2>Data accuracy</h2>
+            <p>
+                Card data comes from GitHub and LeetCode at the time the card is made. We do not control those services and cannot guarantee their
+                data is complete or available. DevRecap is not affiliated with GitHub or LeetCode.
+            </p>
 
-                    <p className="mb-6">Use of this website signifies your acceptance of these terms.</p>
-                </div>
-            </main>
-            <Footer />
-        </div>
+            <h2>Changes and availability</h2>
+            <p>
+                We may update the service and these terms. The service is provided as is, without guarantees of uninterrupted availability. Our
+                total liability for any claim is limited to the amount you paid for the card concerned.
+            </p>
+
+            <h2>Contact</h2>
+            <p>
+                Questions about these terms: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
+            </p>
+        </LegalPage>
     );
 }

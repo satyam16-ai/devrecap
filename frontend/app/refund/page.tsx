@@ -1,28 +1,40 @@
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import type { Metadata } from 'next';
+import { LegalPage } from '@/components/site/LegalPage';
+import { PRICE_LABEL } from '@/lib/pricing';
+import { SUPPORT_EMAIL } from '@/lib/site';
 
-export default function RefundPolicy() {
+export const metadata: Metadata = { title: 'Cancellation and refund policy', alternates: { canonical: '/refund' } };
+
+export default function RefundPage() {
     return (
-        <div className="min-h-screen bg-slate-950 text-white font-[family-name:var(--font-geist-sans)] selection:bg-purple-500/30 overflow-x-hidden flex flex-col">
-            <Navbar />
-            <main className="pt-32 pb-20 px-6 max-w-4xl mx-auto flex-1 w-full">
-                <h1 className="text-4xl md:text-5xl font-bold mb-8 bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
-                    Cancellation and Refund Policy
-                </h1>
+        <LegalPage title="Cancellation and refund policy">
+            <p>
+                DevRecap sells digital cards at {PRICE_LABEL} each. Because you can preview every card for free before paying, a card is
+                considered delivered once its HD file has been downloaded.
+            </p>
 
-                <div className="prose prose-invert prose-lg max-w-none text-slate-300">
-                    <p className="mb-6">DevRecap offers digital, non-tangible products.</p>
+            <h2>When you get a full refund</h2>
+            <ul>
+                <li>You were charged but the HD card could not be delivered and we cannot fix it within 48 hours.</li>
+                <li>You were charged more than once for the same card.</li>
+                <li>The HD card differs from the preview you paid for because of an error on our side.</li>
+            </ul>
 
-                    <p className="mb-6">Once a premium recap card has been generated or downloaded, the purchase is considered complete and non-refundable.</p>
+            <h2>When refunds do not apply</h2>
+            <ul>
+                <li>The card was delivered as previewed and you changed your mind.</li>
+                <li>The public data on GitHub or LeetCode was different from what you expected. The preview always shows the data before you pay.</li>
+            </ul>
 
-                    <p className="mb-6">If a payment is successful but the premium card cannot be generated due to a technical issue, users may contact us for support. In such cases, we may provide a retry or issue a refund at our discretion.</p>
+            <h2>Cancellations</h2>
+            <p>There is nothing to cancel: there are no subscriptions or recurring charges. Every card is a one-time payment.</p>
 
-                    <p className="mb-6">Cancellations are not applicable once the service has been delivered.</p>
-
-                    <p className="mb-6">For any refund-related queries, please contact us.</p>
-                </div>
-            </main>
-            <Footer />
-        </div>
+            <h2>How to ask for a refund</h2>
+            <p>
+                Email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> from the address you signed in with, within 7 days of the payment.
+                Include the Razorpay payment id or the date and amount. Approved refunds go back to the original payment method within 5 to 7
+                business days.
+            </p>
+        </LegalPage>
     );
 }

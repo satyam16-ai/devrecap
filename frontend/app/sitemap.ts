@@ -1,18 +1,13 @@
-import { MetadataRoute } from 'next'
+import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/site';
+
+const PAGES = ['', '/battle', '/contact', '/terms', '/privacy-policy', '/refund', '/shipping'];
+const FEATURED = ['torvalds', 'gaearon', 'shadcn', 'leerob'];
 
 export default function sitemap(): MetadataRoute.Sitemap {
+    const now = new Date();
     return [
-        {
-            url: 'https://devrecap.site',
-            lastModified: new Date(),
-            changeFrequency: 'daily',
-            priority: 1,
-        },
-        {
-            url: 'https://devrecap.site/dashboard',
-            lastModified: new Date(),
-            changeFrequency: 'weekly',
-            priority: 0.8,
-        },
-    ]
+        ...PAGES.map((p) => ({ url: `${SITE_URL}${p}`, lastModified: now, changeFrequency: 'weekly' as const, priority: p === '' ? 1 : 0.5 })),
+        ...FEATURED.map((u) => ({ url: `${SITE_URL}/u/github/${u}`, lastModified: now, changeFrequency: 'daily' as const, priority: 0.6 })),
+    ];
 }
