@@ -108,10 +108,11 @@ export default function Home() {
       try {
         // v=3 ensures we bypass any stale cached response and get fresh data with new token
         const response = await axios.get("/api/hall-of-fame?v=3");
-        // Add font config locally since it's UI-specific
-        const legendsWithFonts = response.data.map((item: any) => ({
+        // The API sends a theme id; cards need the full theme/font objects
+        const legendsWithFonts = (Array.isArray(response.data) ? response.data : []).map((item: any) => ({
           ...item,
-          font: "Inter",
+          theme: THEMES.find(t => t.id === item.theme) ?? THEMES[0],
+          font: FONTS[0],
           customImage: null
         }));
         setLegendsData(legendsWithFonts);

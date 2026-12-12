@@ -2,10 +2,19 @@ import axios from 'axios';
 
 const GITHUB_GRAPHQL_URL = 'https://api.github.com/graphql';
 
+// GITHUB_TOKEN from the environment, with whitespace and surrounding quotes removed
+export function getGitHubToken(): string {
+  let token = (process.env.GITHUB_TOKEN || '').trim();
+  if ((token.startsWith('"') && token.endsWith('"')) || (token.startsWith("'") && token.endsWith("'"))) {
+    token = token.slice(1, -1).trim();
+  }
+  return token;
+}
+
 export const fetchGitHubData = async (username: string, token?: string) => {
   if (!token) {
     const error: any = new Error(
-      "GitHub token is missing. Please ensure GITHUB_TOKEN environment variable is set in Vercel."
+      "GitHub token is missing on the server. Please set the GITHUB_TOKEN environment variable."
     );
     error.statusCode = 500;
     error.userFriendly = true;
@@ -69,6 +78,7 @@ export const fetchGitHubData = async (username: string, token?: string) => {
           Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
+        timeout: 20000,
       }
     );
 
@@ -123,7 +133,7 @@ export const fetchGitHubData = async (username: string, token?: string) => {
       throw friendlyError;
     }
 
-    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT' || error.code === 'ERR_CANCELED') {
       const friendlyError: any = new Error(
         `GitHub is taking longer than expected to respond. Please check your internet connection and try again.`
       );

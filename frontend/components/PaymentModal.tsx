@@ -21,6 +21,19 @@ declare global {
     }
 }
 
+// The layout loads checkout.js lazily; make sure it's there before opening it
+function loadRazorpay(): Promise<boolean> {
+    if (typeof window === 'undefined') return Promise.resolve(false);
+    if (window.Razorpay) return Promise.resolve(true);
+    return new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        script.onload = () => resolve(!!window.Razorpay);
+        script.onerror = () => resolve(false);
+        document.body.appendChild(script);
+    });
+}
+
 export default function PaymentModal({ isOpen, onClose, onSuccess, githubUsername, year, provider }: PaymentModalProps) {
     const { user } = useAuth();
     const [loading, setLoading] = useState(false);
@@ -66,8 +79,14 @@ export default function PaymentModal({ isOpen, onClose, onSuccess, githubUsernam
             }
 
             // 2. Open Razorpay
+            if (!(await loadRazorpay())) {
+                setError("Couldn't load the payment window. Please check your connection or disable ad-blockers and try again.");
+                return;
+            }
+
             const options = {
-                key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_YOUR_KEY_HERE', // Fallback for safety
+                // Prefer the key the server used to create the order so they always match
+                key: data.key || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
                 amount: data.amount,
                 currency: data.currency,
                 name: "DevRecap Premium",
@@ -89,7 +108,7 @@ export default function PaymentModal({ isOpen, onClose, onSuccess, githubUsernam
                         onClose();
                     } catch (verifyErr) {
                         console.error(verifyErr);
-                        setError("Payment verification failed. Please contact support.");
+                        setError("We couldn't confirm your payment yet. If money was deducted, wait a minute and click Pay again: your paid credit will be picked up automatically. If it still fails, contact support.");
                     }
                 },
                 prefill: {

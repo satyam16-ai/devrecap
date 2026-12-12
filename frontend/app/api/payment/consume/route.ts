@@ -1,31 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/mongodb';
 import Transaction from '@/models/Transaction';
-
-async function verifyFirebaseToken(token: string) {
-    const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-    const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken: token })
-    });
-    if (!response.ok) throw new Error("Invalid Auth Token");
-    const data = await response.json();
-    return data.users[0].localId;
-}
+import { getUserIdFromRequest } from '@/lib/verifyFirebaseToken';
 
 export async function POST(req: NextRequest) {
     try {
-        const authHeader = req.headers.get('authorization');
-        if (!authHeader?.startsWith('Bearer ')) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-        const token = authHeader.split('Bearer ')[1];
-
-        let userId;
-        try {
-            userId = await verifyFirebaseToken(token);
-        } catch {
+        const userId = await getUserIdFromRequest(req);
+        if (!userId) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
@@ -37,31 +18,27 @@ export async function POST(req: NextRequest) {
 
         await connectToDatabase();
 
-        // Find a PAID transaction that is NOT used AND matches the locked details
-        // Find a PAID transaction that is NOT used
-        // We removed githubUsername check to avoid case-sensitivity issues
-        // If the user paid for a credit, they can use it for any username they currently view.
-        const transaction = await Transaction.findOne({
-            userId,
-            year,
-            status: 'PAID',
-            usedAt: { $exists: false }
-        });
+        // Find any PAID credit that has not been used yet.
+        // No username filter (avoids case-sensitivity issues) and no year filter:
+        // create-order refuses a new purchase while ANY unused credit exists, so
+        // filtering by year here would strand credits bought in a previous year.
+        // Atomic find-and-mark, so two simultaneous requests can't both spend
+        // the same credit
+        const transaction = await Transaction.findOneAndUpdate(
+            { userId, status: 'PAID', usedAt: { $exists: false } },
+            { $set: { status: 'USED', usedAt: new Date() } },
+            { sort: { createdAt: 1 }, returnDocument: 'after' }
+        );
 
         if (!transaction) {
-            // Check if there is a pending transaction to give better error?
             return NextResponse.json({
-                error: 'No active premium credit found for this year. Please pay first.'
+                error: 'No active premium credit found. Please pay first.'
             }, { status: 403 });
         }
 
-        // Mark as USED
-        transaction.status = 'USED';
-        transaction.usedAt = new Date();
-        await transaction.save();
-
         return NextResponse.json({ success: true, txId: transaction._id });
     } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        console.error('Consume Error:', error);
+        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
     }
 }

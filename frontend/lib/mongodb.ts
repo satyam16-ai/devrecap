@@ -1,11 +1,5 @@
 import mongoose from 'mongoose';
 
-const MONGODB_URI = process.env.MONGODB_URI?.trim();
-
-if (!MONGODB_URI) {
-    throw new Error('Please define the MONGODB_URI environment variable inside .env.local');
-}
-
 interface MongooseCache {
     conn: typeof mongoose | null;
     promise: Promise<typeof mongoose> | null;
@@ -27,11 +21,18 @@ async function connectToDatabase() {
     }
 
     if (!cached.promise) {
+        // Read the URI lazily so a missing variable only breaks the payment
+        // routes at request time, instead of failing the whole build.
+        const MONGODB_URI = process.env.MONGODB_URI?.trim();
+        if (!MONGODB_URI) {
+            throw new Error('MONGODB_URI environment variable is not set');
+        }
+
         const opts = {
             bufferCommands: false,
         };
 
-        cached.promise = mongoose.connect(MONGODB_URI!, opts).then((mongoose) => {
+        cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {
             return mongoose;
         });
     }

@@ -48,7 +48,7 @@ export default function TransactionHistoryModal({ isOpen, onClose }: Transaction
             const response = await axios.get('/api/payment/history', {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            setTransactions(response.data.transactions);
+            setTransactions(response.data.transactions || []);
         } catch (error) {
             console.error("Failed to fetch history", error);
         } finally {
@@ -99,7 +99,15 @@ export default function TransactionHistoryModal({ isOpen, onClose }: Transaction
 
                         {/* Content Area */}
                         <div className="flex-1 overflow-y-auto p-6 custom-scrollbar space-y-4 bg-[#0B0F17]">
-                            {loading ? (
+                            {!user ? (
+                                <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+                                    <FileText className="w-10 h-10 text-slate-600" />
+                                    <h3 className="text-lg font-bold text-white">Sign in to see your purchases</h3>
+                                    <p className="text-sm text-slate-400 max-w-xs mx-auto">
+                                        Your purchase history is linked to the account you paid with.
+                                    </p>
+                                </div>
+                            ) : loading ? (
                                 <div className="flex flex-col items-center justify-center py-20 gap-4 text-slate-500">
                                     <Loader2 className="w-10 h-10 animate-spin text-blue-500" />
                                     <p className="font-medium animate-pulse">Retrieving records...</p>

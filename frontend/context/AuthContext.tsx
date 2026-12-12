@@ -25,6 +25,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        if (!auth) {
+            console.warn('Firebase is not configured (NEXT_PUBLIC_FIREBASE_* env vars missing); login is disabled.');
+            setLoading(false);
+            return;
+        }
         const unsubscribe = onAuthStateChanged(auth, (user) => {
             setUser(user);
             setLoading(false);
@@ -33,16 +38,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return unsubscribe;
     }, []);
 
+    const requireAuth = () => {
+        if (!auth) throw new Error('Login is not available right now. Please try again later.');
+        return auth;
+    };
+
     const signInWithGoogle = async () => {
-        return signInWithPopup(auth, googleProvider);
+        return signInWithPopup(requireAuth(), googleProvider);
     };
 
     const signInWithGithub = async () => {
-        return signInWithPopup(auth, githubProvider);
+        return signInWithPopup(requireAuth(), githubProvider);
     };
 
     const signOut = async () => {
-        await firebaseSignOut(auth);
+        if (auth) await firebaseSignOut(auth);
     };
 
     const value = {

@@ -363,7 +363,7 @@ export default function RecapCard({ stats, theme, font, isPremium, customImage, 
                 {/* 1. Header & Identity */}
                 <div className="flex flex-col items-center text-center">
                     <span className="mb-2 px-3 py-1 rounded-full bg-white/10 border border-white/5 text-[10px] uppercase font-bold tracking-widest text-white/70">
-                        {platform === 'leetcode' ? 'LeetCode Recap 2025' : 'GitHub Recap 2025'}
+                        {platform === 'leetcode' ? 'LeetCode' : 'GitHub'} Recap {new Date().getFullYear()}
                     </span>
 
                     {/* Developer Persona Badge (New Feature) */}

@@ -10,15 +10,15 @@ const firebaseConfig = {
     appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID?.trim(),
 };
 
-// Initialize Firebase
-let app: FirebaseApp;
-if (!getApps().length) {
-    app = initializeApp(firebaseConfig);
-} else {
-    app = getApps()[0];
-}
+// Without an API key Firebase throws at import time, which used to crash the
+// whole build/page. Instead, login is simply unavailable until it's configured.
+export const isFirebaseConfigured = !!firebaseConfig.apiKey;
 
-export const auth: Auth = getAuth(app);
+const app: FirebaseApp | null = isFirebaseConfigured
+    ? (getApps()[0] ?? initializeApp(firebaseConfig))
+    : null;
+
+export const auth: Auth | null = app ? getAuth(app) : null;
 export const googleProvider = new GoogleAuthProvider();
 export const githubProvider = new GithubAuthProvider();
 

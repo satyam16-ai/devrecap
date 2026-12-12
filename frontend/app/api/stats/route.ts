@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { fetchGitHubData } from '../../../lib/services/github.service';
-import { fetchLeetCodeData } from '../../../lib/services/leetcode.service';
+import { fetchGitHubData, getGitHubToken } from '@/lib/services/github.service';
+import { fetchLeetCodeData } from '@/lib/services/leetcode.service';
+import { processGitHubStats } from '@/lib/utils/stats-processor';
 
 // Simple in-memory cache with TTL
 interface CacheEntry {
@@ -39,8 +40,8 @@ function setCachedData(key: string, data: any): void {
 
 export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
-    const username = searchParams.get('username');
-    const platform = searchParams.get('platform') || 'github';
+    const username = searchParams.get('username')?.trim();
+    const platform = searchParams.get('platform') === 'leetcode' ? 'leetcode' : 'github';
 
     if (!username) {
         return NextResponse.json(
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Create cache key
-    const cacheKey = `${platform}:${username}`;
+    const cacheKey = `${platform}:${username.toLowerCase()}`;
 
     // Check cache first
     const cachedData = getCachedData(cacheKey);
@@ -72,8 +73,7 @@ export async function GET(request: NextRequest) {
         if (platform === 'leetcode') {
             stats = await handleLeetCode(username);
         } else {
-            const token = request.headers.get('authorization')?.split(' ')[1];
-            stats = await handleGitHub(username, token);
+            stats = await handleGitHub(username);
         }
 
         // Cache the successful response
@@ -89,58 +89,26 @@ export async function GET(request: NextRequest) {
     } catch (error: any) {
         console.error('Stats Error:', error.message || error);
 
-        const debugInfo = {
-            hasEnvToken: !!process.env.GITHUB_TOKEN,
-            envTokenLength: process.env.GITHUB_TOKEN?.length || 0,
-            nodeEnv: process.env.NODE_ENV
-        };
-
         // Handle user-friendly errors
         if (error.userFriendly) {
             return NextResponse.json(
-                {
-                    error: error.message,
-                    debug: debugInfo,
-                    originalError: error.originalError
-                },
+                { error: error.message },
                 { status: error.statusCode || 500 }
             );
         }
 
         // Generic fallback
         return NextResponse.json(
-            {
-                error: 'Something went wrong while fetching your stats. Please try again later.',
-                debug: debugInfo,
-                details: error.message,
-                originalError: error.originalError || error.response?.data
-            },
+            { error: 'Something went wrong while fetching your stats. Please try again later.' },
             { status: 500 }
         );
     }
 }
 
-import { processGitHubStats } from '@/lib/utils/stats-processor';
-
-// ... (imports)
-
-async function handleGitHub(username: string, token?: string) {
-    // Get token from environment if not provided, trim whitespace AND remove quotes
-    let githubToken = (token || process.env.GITHUB_TOKEN || '').trim();
-    if (githubToken.startsWith('"') && githubToken.endsWith('"')) {
-        githubToken = githubToken.slice(1, -1);
-    }
-    if (githubToken.startsWith("'") && githubToken.endsWith("'")) {
-        githubToken = githubToken.slice(1, -1);
-    }
-
-    console.log('Environment check:', {
-        hasToken: !!token,
-        hasEnvToken: !!process.env.GITHUB_TOKEN,
-        tokenLength: githubToken?.length || 0
-    });
-
-    const data = await fetchGitHubData(username, githubToken);
+async function handleGitHub(username: string) {
+    // Always use the server's token. (A token sent by the browser used to take
+    // priority, so a stale one saved in localStorage broke stats for that visitor.)
+    const data = await fetchGitHubData(username, getGitHubToken());
 
     if (!data) {
         const error: any = new Error(`We couldn't find a GitHub user named "${username}". Please double-check the spelling and try again.`);

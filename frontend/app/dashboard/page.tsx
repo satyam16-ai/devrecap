@@ -87,16 +87,17 @@ function DashboardContent() {
 
     useEffect(() => {
         let username = searchParams.get("username");
-        const token = searchParams.get("token");
         const urlPlatform = searchParams.get("platform");
 
         if (urlPlatform) setPlatform(urlPlatform);
 
-        if (token && username) {
-            localStorage.setItem("devrecap_token", token);
+        // Stats are fetched with the server's GitHub token. Remove any old OAuth
+        // token saved by earlier versions so it can't leak or cause errors.
+        localStorage.removeItem("devrecap_token");
+
+        if (username) {
             localStorage.setItem("devrecap_username", username);
-            window.history.replaceState({}, '', `/dashboard?username=${username}&platform=${urlPlatform || 'github'}`);
-        } else if (!username) {
+        } else {
             const savedUsername = localStorage.getItem("devrecap_username");
             if (savedUsername) {
                 username = savedUsername;
@@ -109,10 +110,8 @@ function DashboardContent() {
         const fetchStats = async () => {
             try {
                 setLoading(true);
-                const authToken = token || localStorage.getItem("devrecap_token");
                 const response = await axios.get("/api/stats", {
-                    params: { username, platform: urlPlatform || 'github' },
-                    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
+                    params: { username, platform: urlPlatform || 'github' }
                 });
                 setStats(response.data);
             } catch (err: any) {
@@ -126,35 +125,39 @@ function DashboardContent() {
         fetchStats();
     }, [searchParams, router]);
 
-    const downloadCard = async () => {
+    // Renders the card to a PNG data URL. Throws if it can't.
+    const generateCardImage = async () => {
         const targetId = exportFormat === 'story' ? 'story-export-card' : 'preview-card-3d';
         const node = document.getElementById(targetId);
+        if (!node) throw new Error(`Export node #${targetId} not found`);
 
-        if (node) {
-            try {
-                // Wait for fonts and images to load
-                await document.fonts.ready;
-                await new Promise(resolve => setTimeout(resolve, 500));
+        // Wait for fonts and images to load
+        await document.fonts.ready;
+        await new Promise(resolve => setTimeout(resolve, 500));
 
-                const options = exportFormat === 'card'
-                    ? {
-                        pixelRatio: 3,
-                        backgroundColor: null as any,
-                        cacheBust: true,
-                        skipFonts: false
-                    }
-                    : {
-                        pixelRatio: 3,
-                        cacheBust: true,
-                        skipFonts: false
-                    };
-
-                const dataUrl = await htmlToImage.toPng(node, options);
-                download(dataUrl, `${stats?.username}-devrecap.png`);
-            } catch (error) {
-                console.error('Download failed', error);
-                alert('Failed to generate image. Please try again or use a different browser.');
+        const options = exportFormat === 'card'
+            ? {
+                pixelRatio: 3,
+                backgroundColor: null as any,
+                cacheBust: true,
+                skipFonts: false
             }
+            : {
+                pixelRatio: 3,
+                cacheBust: true,
+                skipFonts: false
+            };
+
+        return htmlToImage.toPng(node, options);
+    };
+
+    const downloadCard = async () => {
+        try {
+            const dataUrl = await generateCardImage();
+            download(dataUrl, `${stats?.username}-devrecap.png`);
+        } catch (error) {
+            console.error('Download failed', error);
+            alert('Failed to generate image. Please try again or use a different browser.');
         }
     };
 
@@ -171,8 +174,28 @@ function DashboardContent() {
     };
 
     const handlePaymentSuccess = async () => {
+        if (!user) return;
+
+        // 1. Remove watermark and wait for the UI to update
+        setHasPaid(true);
+        setIsDownloading(true);
+        await new Promise(resolve => setTimeout(resolve, 1500));
+
+        // 2. Generate the image BEFORE spending the credit. If this fails the
+        //    credit stays unused and the user can retry by clicking download again.
+        let dataUrl: string;
         try {
-            if (!user) return;
+            dataUrl = await generateCardImage();
+        } catch (err) {
+            console.error("Image generation failed", err);
+            setHasPaid(false);
+            setIsDownloading(false);
+            alert("Couldn't generate the image. Your payment is safe: your premium credit was NOT used. Please click download again (or try another browser).");
+            return;
+        }
+
+        // 3. Spend the credit, then hand over the image
+        try {
             const token = await user.getIdToken();
             await axios.post('/api/payment/consume', {
                 githubUsername: stats?.username,
@@ -180,27 +203,20 @@ function DashboardContent() {
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-
-            // 1. Remove Watermark
-            setHasPaid(true);
-            setIsDownloading(true);
-
-            // 2. Wait for UI to update (remove watermark from DOM)
-            await new Promise(resolve => setTimeout(resolve, 1500));
-
-            // 3. Trigger Download
-            await downloadCard();
-
-            // 4. Reload page to prevent re-download and reset session
-            setTimeout(() => {
-                window.location.reload();
-            }, 2000);
-
-        } catch (err) {
+        } catch (err: any) {
             console.error("Consumption Failed", err);
+            setHasPaid(false);
             setIsDownloading(false);
-            alert("Payment verified but download failed. Please try again.");
+            alert(err.response?.data?.error || "Couldn't confirm your premium credit. Please try again.");
+            return;
         }
+
+        download(dataUrl, `${stats?.username}-devrecap.png`);
+
+        // 4. Reload page to prevent re-download and reset session
+        setTimeout(() => {
+            window.location.reload();
+        }, 2000);
     };
 
     const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {

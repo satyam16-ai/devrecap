@@ -1,0 +1,11 @@
+# Caddy gets and renews the HTTPS certificate automatically.
+# DOMAIN comes from .env (e.g. devrecap.site)
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
