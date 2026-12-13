@@ -19,10 +19,24 @@ function scale(max: number) {
 }
 
 // A bar segment with rounded top corners only; the end that meets the baseline stays square
-function segment(x: number, top: number, w: number, h: number, round: boolean) {
+export function segment(x: number, top: number, w: number, h: number, round: boolean) {
     const r = round ? Math.min(4, w / 2, h) : 0;
     const b = top + h;
     return `M${x},${b}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${b}Z`;
+}
+
+// Width of a chart box, kept current as the page resizes
+export function useWidth() {
+    const box = useRef<HTMLDivElement>(null);
+    const [width, setWidth] = useState(0);
+    useEffect(() => {
+        const el = box.current;
+        if (!el) return;
+        const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
+    return [box, width] as const;
 }
 
 export function Legend() {
@@ -39,16 +53,8 @@ export function Legend() {
 }
 
 export function RevenueChart({ days }: { days: Day[] }) {
-    const box = useRef<HTMLDivElement>(null);
-    const [width, setWidth] = useState(0);
+    const [box, width] = useWidth();
     const [active, setActive] = useState<number | null>(null);
-    useEffect(() => {
-        const el = box.current;
-        if (!el) return;
-        const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
-        observer.observe(el);
-        return () => observer.disconnect();
-    }, []);
 
     const totals = days.map((d) => d.cards + d.spotlight);
     const sum = totals.reduce((a, b) => a + b, 0);

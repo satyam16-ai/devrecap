@@ -2,6 +2,7 @@
 .adm {
     --adm-cards: #84a826;
     --adm-spot: #338ced;
+    --adm-visits: #e8618c;
     --adm-grid: #ffffff12;
     --adm-axis: #ffffff38;
     --adm-hover: #ffffff0a;
@@ -636,4 +637,62 @@
     .adm-legend {
         width: 100%;
     }
+}
+
+/* Visitors tab: one bar per row, in the visitors color */
+.adm-range {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 28px;
+}
+.adm-range h2 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+.adm-tally {
+    display: grid;
+    gap: 14px;
+}
+.adm-tally li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    align-items: baseline;
+    column-gap: 12px;
+    row-gap: 7px;
+    font-size: 14px;
+}
+.adm-tally span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.adm-tally b {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.adm-tally small {
+    color: var(--weak);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.adm-tally i {
+    grid-column: 1 / -1;
+    display: block;
+    height: 4px;
+    border-radius: 4px;
+    background: #ffffff0d;
+}
+.adm-tally em {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--adm-visits);
+}
+.adm-foot {
+    margin-top: 16px;
+    max-width: 78ch;
 }

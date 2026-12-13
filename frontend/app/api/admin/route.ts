@@ -6,7 +6,8 @@ import { rateLimit } from '@/lib/ratelimit';
 import { isAdmin } from '@/lib/spotlight/service';
 import { overview, payments, users, toCsv } from '@/lib/admin/data';
 import { unlocked } from '@/lib/admin/session';
-import { payStatuses, payTypes } from '@/lib/admin/types';
+import { traffic } from '@/lib/traffic';
+import { payStatuses, payTypes, trafficRanges } from '@/lib/admin/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,7 +16,8 @@ const json = (data: unknown, status = 200) =>
     NextResponse.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
 
 const Query = z.object({
-    view: z.enum(['overview', 'payments', 'users']),
+    view: z.enum(['overview', 'payments', 'users', 'traffic']),
+    range: z.enum(trafficRanges).default('week'),
     type: z.enum(payTypes).default('all'),
     status: z.enum(payStatuses).default('all'),
     q: z.string().max(100).default(''),
@@ -37,6 +39,7 @@ export async function GET(req: Request) {
     try {
         await connectToDatabase();
         if (p.view === 'overview') return json(await overview());
+        if (p.view === 'traffic') return json(await traffic(p.range));
         if (p.view === 'users') return json(await users({ q: p.q, paying: p.paying === '1', before: p.before, limit: 50 }));
         if (p.format === 'csv') {
             const { rows } = await payments({ type: p.type, status: p.status, q: p.q, limit: 5000 });

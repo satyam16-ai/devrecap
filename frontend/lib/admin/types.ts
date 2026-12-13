@@ -1,6 +1,10 @@
 // Shapes shared by the admin API and the admin page. Safe to import in the browser.
 
 export const ZONE = 'Asia/Kolkata';
+const DAY = 86_400_000;
+const IST = 19_800_000; // India has no daylight saving, so a fixed +5:30 offset is exact
+export const startOfDay = (t: number) => Math.floor((t + IST) / DAY) * DAY - IST;
+export const dayKey = (t: number) => new Date(t + IST).toISOString().slice(0, 10);
 
 export type PayType = 'card' | 'spotlight';
 export type PayStatus = 'paid' | 'pending' | 'failed' | 'refunded' | 'review';
@@ -59,6 +63,24 @@ export type Overview = {
 };
 
 export type Page<T> = { rows: T[]; next: number | null };
+
+export const trafficRanges = ['today', 'week', 'month'] as const;
+export type TrafficRange = (typeof trafficRanges)[number];
+export type Visits = { visitors: number; views: number };
+export type TrafficDay = Visits & { day: string };
+export type Tally = { key: string; n: number };
+export type Traffic = {
+    now: number;
+    online: number; // visitors active in the last 5 minutes
+    today: Visits;
+    week: Visits;
+    month: Visits;
+    daily: TrafficDay[];
+    range: TrafficRange;
+    pages: Tally[]; // page views per section
+    sources: Tally[]; // visitors per referring site
+    devices: Tally[]; // visitors per device type
+};
 
 export const statusLabel: Record<PayStatus, string> = {
     paid: 'Paid',

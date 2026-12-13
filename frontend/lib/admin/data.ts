@@ -10,6 +10,8 @@ import { recordRefund } from '@/lib/payments/refunds';
 import { mode, current, reconcileSpotlight } from '@/lib/spotlight/service';
 import {
     ZONE,
+    dayKey,
+    startOfDay,
     stamp,
     statusLabel,
     type Check,
@@ -29,8 +31,7 @@ const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 const IST = 330 * MIN; // India has no daylight saving, so a fixed offset is exact
 
-export const startOfDay = (t: number) => Math.floor((t + IST) / DAY) * DAY - IST;
-export const dayKey = (t: number) => new Date(t + IST).toISOString().slice(0, 10);
+export { startOfDay, dayKey };
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(Math.floor(n) || lo, lo), hi);
 

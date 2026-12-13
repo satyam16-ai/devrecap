@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import Script from 'next/script';
 import { AuthProvider } from '@/components/auth/AuthProvider';
 import { OfferStrip } from '@/components/site/OfferStrip';
+import { Track } from '@/components/site/Track';
 import { GA_ID, SITE_NAME, SITE_URL } from '@/lib/site';
 import './globals.css';
 import './v4.css';
@@ -70,6 +71,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     <OfferStrip />
                     {children}
                 </AuthProvider>
+                <Track />
                 {process.env.NODE_ENV === 'production' && (
                     <>
                         <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />

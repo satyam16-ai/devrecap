@@ -26,7 +26,9 @@ export default function PrivacyPage() {
                 </li>
                 <li>
                     <strong>Usage:</strong> we use Google Analytics to count visits, and keep short-lived server logs with IP addresses to prevent
-                    abuse.
+                    abuse. We also count visits on our own server without cookies. We keep only daily totals of pages viewed, the site that
+                    linked you here and your device type, plus a one-way code made from your IP address and browser. The code changes every day
+                    and is deleted after two days, so it cannot follow you over time.
                 </li>
             </ul>
 

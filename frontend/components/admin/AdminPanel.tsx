@@ -16,6 +16,7 @@ import {
 import { useAuth } from '@/components/auth/AuthProvider';
 import { Admin as SpotlightAdmin } from '@/components/spotlight/Admin';
 import { Legend, RevenueChart } from './RevenueChart';
+import { VisitorsChart } from './VisitorsChart';
 import {
     payStatuses,
     providerLabel,
@@ -27,11 +28,15 @@ import {
     type Page,
     type PaymentRow,
     type PayStatus,
+    type Tally,
+    type Traffic,
+    type TrafficRange,
     type UserRow,
 } from '@/lib/admin/types';
 
 const tabs = [
     { id: 'overview', label: 'Overview' },
+    { id: 'visitors', label: 'Visitors' },
     { id: 'payments', label: 'Payments' },
     { id: 'users', label: 'Users' },
     { id: 'spotlight', label: 'Spotlight' },
@@ -181,6 +186,7 @@ export function AdminView({ user, loading }: { user: User | null; loading: boole
                     </div>
                     <div className="adm-panel" role="tabpanel" id={'panel-' + tab} aria-labelledby={'tab-' + tab}>
                         {tab === 'overview' ? <OverviewPanel user={user} go={open} /> : null}
+                        {tab === 'visitors' ? <VisitorsPanel user={user} /> : null}
                         {tab === 'payments' ? <PaymentsPanel key={lookup.n} user={user} initial={lookup.q} /> : null}
                         {tab === 'users' ? (
                             <UsersPanel
@@ -244,7 +250,8 @@ function Unlock({ user, onOpen }: { user: User; onOpen: () => void }) {
     );
 }
 
-const plural = (n: number, one: string, many = one + 's') => n.toLocaleString('en-IN') + ' ' + (n === 1 ? one : many);
+const count = (n: number) => n.toLocaleString('en-IN');
+const plural = (n: number, one: string, many = one + 's') => count(n) + ' ' + (n === 1 ? one : many);
 const net = (m: Money) => m.gross - m.refunded;
 const paymentsLine = (m: Money) =>
     plural(m.count, 'payment') + (m.refunded ? ', ' + rupees(m.refunded) + ' refunded' : '');
@@ -414,6 +421,149 @@ function OverviewPanel({ user, go }: { user: User; go: (t: Tab) => void }) {
                 </ul>
             </section>
         </>
+    );
+}
+
+const ranges = [
+    ['today', 'Today'],
+    ['week', '7 days'],
+    ['month', '30 days'],
+] as const;
+
+function VisitorsPanel({ user }: { user: User }) {
+    const [range, setRange] = useState<TrafficRange>('week');
+    const [data, setData] = useState<Traffic>();
+    const [error, setError] = useState('');
+    const [version, setVersion] = useState(0);
+    const [busy, setBusy] = useState(true);
+    useEffect(() => {
+        let on = true;
+        get<Traffic>(user, { view: 'traffic', range })
+            .then(
+                (d) => on && (setData(d), setError('')),
+                (e: Error) => on && setError(e.message),
+            )
+            .finally(() => on && setBusy(false));
+        return () => {
+            on = false;
+        };
+    }, [user, range, version]);
+    // Keeps "online now" current while this tab is open
+    useEffect(() => {
+        const t = setInterval(() => setVersion((v) => v + 1), 60_000);
+        return () => clearInterval(t);
+    }, []);
+
+    if (!data) return error ? <p className="adm-error">{error}</p> : <Skeleton />;
+    const chosen = data[data.range];
+    return (
+        <>
+            <div className="adm-bar">
+                <p>
+                    Updated {stamp(data.now)}
+                    {error ? <span className="adm-error"> {error}</span> : null}
+                </p>
+                <button
+                    className="quiet compact"
+                    disabled={busy}
+                    onClick={() => {
+                        setBusy(true);
+                        setVersion((v) => v + 1);
+                    }}
+                >
+                    <ArrowClockwise size={16} aria-hidden="true" />
+                    {busy ? 'Refreshing' : 'Refresh'}
+                </button>
+            </div>
+            <div className="adm-kpis">
+                <div className="adm-kpi adm-today">
+                    <small>Online now</small>
+                    <b>{count(data.online)}</b>
+                    <span>Active in the last 5 minutes</span>
+                </div>
+                {(
+                    [
+                        ['Today', data.today],
+                        ['Last 7 days', data.week],
+                        ['Last 30 days', data.month],
+                    ] as const
+                ).map(([label, v]) => (
+                    <div className="adm-kpi" key={label}>
+                        <small>{label}</small>
+                        <b>{count(v.visitors)}</b>
+                        <span>{plural(v.views, 'page view')}</span>
+                    </div>
+                ))}
+            </div>
+            <section className="adm-card">
+                <div className="adm-card-head">
+                    <h2>Visitors, last 30 days</h2>
+                </div>
+                <VisitorsChart days={data.daily} />
+            </section>
+            <div className="adm-range">
+                <h2 id="visit-range">Breakdown</h2>
+                <div className="adm-seg" role="group" aria-labelledby="visit-range">
+                    {ranges.map(([id, label]) => (
+                        <button
+                            key={id}
+                            aria-pressed={range === id}
+                            onClick={() => {
+                                if (id === range) return;
+                                setBusy(true);
+                                setRange(id);
+                            }}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+            <div className="adm-split">
+                <section className="adm-card">
+                    <div className="adm-card-head">
+                        <h2>Where visitors come from</h2>
+                    </div>
+                    <Tallies rows={data.sources} total={chosen.visitors} empty="No visitors in this period yet." />
+                </section>
+                <section className="adm-card">
+                    <div className="adm-card-head">
+                        <h2>Top pages</h2>
+                    </div>
+                    <Tallies rows={data.pages} total={chosen.views} empty="No page views in this period yet." />
+                </section>
+            </div>
+            <section className="adm-card">
+                <div className="adm-card-head">
+                    <h2>Devices</h2>
+                </div>
+                <Tallies rows={data.devices} total={chosen.visitors} empty="No visitors in this period yet." />
+            </section>
+            <p className="adm-hint adm-foot">
+                Counted on this server, so ad blockers can&apos;t hide visitors the way they do in Google Analytics. Each person counts once a
+                day, and your own visits are skipped while this browser is unlocked. To see exactly which post sent people, share links like
+                devrecap.site/?ref=x or ?ref=linkedin.
+            </p>
+        </>
+    );
+}
+
+function Tallies({ rows, total, empty }: { rows: Tally[]; total: number; empty: string }) {
+    if (!rows.length) return <p className="adm-empty">{empty}</p>;
+    const most = rows[0].n || 1;
+    return (
+        <ul className="adm-tally">
+            {rows.map((r) => (
+                <li key={r.key}>
+                    <span>{r.key}</span>
+                    <b>{count(r.n)}</b>
+                    <small>{total ? Math.round((r.n / total) * 100) + '%' : ''}</small>
+                    <i aria-hidden="true">
+                        <em style={{ width: (r.n / most) * 100 + '%' }} />
+                    </i>
+                </li>
+            ))}
+        </ul>
     );
 }
 
