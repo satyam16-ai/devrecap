@@ -13,7 +13,8 @@ export default function PrivacyPage() {
             <ul>
                 <li>
                     <strong>Account:</strong> when you sign in with Google or GitHub (through Firebase Authentication) we receive your user id,
-                    name, email and profile photo. We do not receive or store your passwords or GitHub access tokens.
+                    name, email and profile photo. We keep these with the dates you first and last signed in, so we can help you with
+                    purchases and support. We do not receive or store your passwords or GitHub access tokens.
                 </li>
                 <li>
                     <strong>Purchases:</strong> for each paid card we store the card design, the public stats it shows, the amount and the

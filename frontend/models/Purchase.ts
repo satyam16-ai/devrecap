@@ -22,6 +22,8 @@ export interface IPurchase {
     legacyTransactionId?: string;
     status: PurchaseStatus;
     paidAt?: Date;
+    refunded?: number; // paise refunded through Razorpay
+    refundedAt?: Date;
     deliveredAt?: Date;
     downloads: number;
     createdAt: Date;
@@ -44,6 +46,8 @@ const PurchaseSchema = new Schema<IPurchase>(
         legacyTransactionId: { type: String },
         status: { type: String, enum: ['CREATED', 'PAID', 'FAILED'], default: 'CREATED' },
         paidAt: { type: Date },
+        refunded: { type: Number },
+        refundedAt: { type: Date },
         deliveredAt: { type: Date },
         downloads: { type: Number, default: 0 },
     },
@@ -52,6 +56,8 @@ const PurchaseSchema = new Schema<IPurchase>(
 
 PurchaseSchema.index({ userId: 1, createdAt: -1 });
 PurchaseSchema.index({ userId: 1, status: 1 });
+PurchaseSchema.index({ razorpayPaymentId: 1 }, { sparse: true });
+PurchaseSchema.index({ createdAt: -1 });
 
 const Purchase: Model<IPurchase> = (mongoose.models.Purchase as Model<IPurchase>) || mongoose.model<IPurchase>('Purchase', PurchaseSchema);
 

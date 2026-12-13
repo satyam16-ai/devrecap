@@ -15,6 +15,23 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Tells the server about this sign-in once per browser session (for the admin users list)
+function remember(user: User) {
+  const key = "devrecap:seen:" + user.uid;
+  try {
+    if (sessionStorage.getItem(key)) return;
+  } catch {
+    return;
+  }
+  user
+    .getIdToken()
+    .then((token) => fetch("/api/me", { method: "POST", headers: { Authorization: "Bearer " + token } }))
+    .then((r) => {
+      if (r.ok) sessionStorage.setItem(key, "1");
+    })
+    .catch(() => {});
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(!!auth);
@@ -24,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return onAuthStateChanged(auth, (next) => {
       setUser(next);
       setLoading(false);
+      if (next) remember(next);
     });
   }, []);
 

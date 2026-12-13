@@ -67,10 +67,12 @@ const pay = new Schema<Payment>(
         contact: String,
         status: String,
         updated: Number,
+        refunded: Number,
     },
     { versionKey: false },
 );
 pay.index({ status: 1, updated: 1 });
+pay.index({ updated: -1 });
 
 // Browser push subscriptions. `user` is set when the subscriber was signed in, for alerts about their own bids.
 export type AlertSubscription = {

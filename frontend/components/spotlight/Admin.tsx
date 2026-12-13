@@ -32,11 +32,12 @@ type Overview = {
     revenue: number[];
     settingsLog: Audit[];
 };
-export function Admin() {
+// embedded: shown as the Spotlight tab of the admin page, without its own page heading
+export function Admin({ embedded = false }: { embedded?: boolean }) {
     const { user } = useAuth();
-    return <Dashboard key={user?.uid || 'guest'} />;
+    return <Dashboard key={user?.uid || 'guest'} embedded={embedded} />;
 }
-function Dashboard() {
+function Dashboard({ embedded }: { embedded: boolean }) {
     const { user, loading } = useAuth();
     const [data, set] = useState<Overview>();
     const [status, say] = useState('');
@@ -65,9 +66,13 @@ function Dashboard() {
         }
     }
     return (
-        <section className="wrap spot">
-            <span className="eyebrow">Administration</span>
-            <h1 className="title">Spotlight operations</h1>
+        <section className={embedded ? 'spot' : 'wrap spot'}>
+            {embedded ? null : (
+                <>
+                    <span className="eyebrow">Administration</span>
+                    <h1 className="title">Spotlight operations</h1>
+                </>
+            )}
             <p role="status">{!user && !loading ? 'Sign in with an administrator account.' : status}</p>
             {data && user ? (
                 <>

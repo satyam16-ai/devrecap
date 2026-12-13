@@ -102,6 +102,7 @@ export type Payment = {
     capture?: string;
     contact?: string; // the payer's sign-in email, for prize delivery; never public
     status: 'creating' | 'ready' | 'captured' | 'review' | 'refunded';
+    refunded?: number; // paise refunded through Razorpay
     updated: number;
 };
 export type Item = {
