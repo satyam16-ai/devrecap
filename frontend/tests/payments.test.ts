@@ -9,6 +9,7 @@ import { NextRequest } from 'next/server';
 import mongoose from 'mongoose';
 import sharp from 'sharp';
 import { fixtureStats } from './fixtures';
+import { PRICE_PAISE } from '@/lib/pricing';
 
 import { isolatedDatabase } from './testdb'
 const MONGO = isolatedDatabase();
@@ -105,12 +106,12 @@ describe('purchase flow', () => {
         expect(ghost.status).toBe(404);
     });
 
-    it('creates a ₹29 order with a frozen snapshot', async () => {
+    it('creates an order at the current price with a frozen snapshot', async () => {
         const res = await createPurchase(req('/api/purchases', { method: 'POST', user: 'alice', body: { config } }));
         expect(res.status).toBe(200);
         const data = await res.json();
         expect(data.status).toBe('CREATED');
-        expect(data.order.amount).toBe(2900);
+        expect(data.order.amount).toBe(PRICE_PAISE);
         expect(data.keyId).toBe('rzp_test_fakekey');
         purchaseId = data.purchaseId;
         orderId = data.order.id;

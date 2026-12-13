@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPage } from '@/components/site/LegalPage';
-import { PRICE_LABEL } from '@/lib/pricing';
+import { LIST_LABEL, ON_OFFER, PRICE_LABEL } from '@/lib/pricing';
 import { SUPPORT_EMAIL } from '@/lib/site';
 
 export const metadata: Metadata = { title: 'Terms and conditions', alternates: { canonical: '/terms' } };
@@ -23,7 +23,9 @@ export default function TermsPage() {
             <h2>Purchases</h2>
             <ul>
                 <li>
-                    Each HD card costs <strong>{PRICE_LABEL}</strong>, charged once per card. There is no subscription.
+                    Each HD card costs <strong>{PRICE_LABEL}</strong>
+                    {ON_OFFER ? ` during the launch offer (regular price ${LIST_LABEL})` : ''}, charged once per card. The price shown at
+                    checkout is the price you pay. There is no subscription.
                 </li>
                 <li>One payment unlocks one card: the exact design and data shown when you paid. Changing the design later is a new card.</li>
                 <li>Paid cards are saved to your account and can be downloaded again at any time.</li>
@@ -35,7 +37,8 @@ export default function TermsPage() {
 
             <h2>Spotlight placements</h2>
 <p>Spotlight is a separate paid promotion. You must own the featured profile or have permission to promote it, including all material in the card. A public preview may remain in the winners gallery. Report unauthorized promotions from the leaderboard or contact support.</p>
-<p>Select one position per daily round. Bids are free to submit. A higher accepted bid takes priority. Only the person with the current offer can pay for the next 24-hour placement. Check My bids for the exact deadline. Missed offers may pass to the next bidder. Sandbox offers use test payments only.</p>
+<p>Spotlight runs in rounds, by default every hour. Bids are free to submit and start at the minimum shown on the leaderboard. When a round closes, the highest bids win the available spots, ordered by amount, with equal bids ordered by time. Each winner pays their own bid within the payment window shown in My bids, and is featured until the next round&apos;s winners arrive. Missed payments may pass to the next bidder. Sandbox rounds use test payments only.</p>
+<p>A round may advertise a prize for #1, such as a one-month software subscription. The prize goes only to the #1 bidder of a settled round whose paid bid reaches the advertised minimum. It is a promotional reward bought and delivered by DevRecap to the sign-in email used for payment, usually within 7 days. It has no cash value and cannot be exchanged or transferred. Spotlight never pays out cash, credit or other bidders&apos; money. Prize names belong to their owners, who do not sponsor Spotlight.</p>
 <h2>Acceptable use</h2>
             <ul>
                 <li>Do not try to remove watermarks, bypass payment or access other people&apos;s purchases.</li>

@@ -1,16 +1,21 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import connect from '@/lib/mongodb';
 import { rateLimit } from '@/lib/ratelimit';
-import { getUserIdFromRequest } from '@/lib/verifyFirebaseToken';
+import { getUserFromRequest, getUserIdFromRequest } from '@/lib/verifyFirebaseToken';
 import {
     account,
+    advance,
     checkout,
     configure,
+    dispatch,
     featured,
+    spotPurchase,
     isAdmin,
+    markPrizeSent,
     moderate,
     place,
+    prizes,
     publicBoard,
     report,
     verify,
@@ -24,16 +29,18 @@ import { loadUploadDataUrl } from '@/lib/uploads';
 import { TTLCache } from '@/lib/cache';
 import sharp from 'sharp';
 
-const ref = z.string().regex(/^(test|live)-\d{13}_(?:[1-9]|1\d|20)$/);
-const prices = z.array(z.number().int().min(100).max(10000000)).length(20);
+// A bid on the board: round id, then the bid id
+const ref = z.string().regex(/^(test|live)-\d{13}_[0-9a-f-]{36}$/);
+const round = z.string().regex(/^(test|live)-\d{13}$/);
 const body = z.discriminatedUnion('action', [
     z.object({
         action: z.literal('bid'),
-        position: z.number().int().min(1).max(20),
         card: z.string(),
         round: z.string(),
         amount: z.number().int(),
         consent: z.literal(true),
+        showEmail: z.boolean().optional(), // show my email on my public profile
+        emailMe: z.boolean().optional(), // email me about this bid
     }),
     z.object({ action: z.literal('checkout'), bid: z.uuid() }),
     z.object({
@@ -46,26 +53,38 @@ const body = z.discriminatedUnion('action', [
     z.object({ action: z.literal('report'), ref, reason: z.string().trim().min(4).max(300) }),
     z.object({ action: z.literal('resolve'), id: z.string().length(64) }),
     z.object({ action: z.literal('moderate'), ref, hidden: z.boolean() }),
+    z.object({ action: z.literal('prize-sent'), round }),
     z.object({
         action: z.literal('settings'),
         settings: z.object({
-            opening: prices,
-            steps: prices,
-            lead: z.number().int().min(30).max(480),
-            window: z.number().int().min(5).max(60),
-            duration: z.number().int().min(1).max(23),
+            period: z.union([z.literal(5), z.literal(10), z.literal(15), z.literal(20), z.literal(30), z.literal(60)]),
+            window: z.number().int().min(1).max(30),
+            spots: z.number().int().min(1).max(20),
+            minimum: z.number().int().min(100).max(10000000).multipleOf(100),
+            step: z.number().int().min(100).max(1000000).multipleOf(100),
             paused: z.boolean(),
+            alertGap: z.number().int().min(1).max(24),
+            prize: z.object({
+                title: z.string().trim().max(80),
+                minimum: z.number().int().min(0).max(10000000).multipleOf(100),
+            }),
         }),
     }),
 ]);
 const cache = new TTLCache<Buffer>(100, 600000);
-const json = (data: unknown, status = 200) =>
-    NextResponse.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
+const photos = new TTLCache<Buffer>(200, 600000);
+const json = (data: unknown, status = 200) => NextResponse.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
 function failure(e: unknown) {
     if (e instanceof Rule) return json({ error: e.message }, 409);
     console.error('Spotlight request failed', e instanceof Error ? e.message : 'unknown');
     return json({ error: 'Spotlight is temporarily unavailable.' }, 503);
 }
+// Alerts go out after the response, so the person who acted is not kept waiting
+const sendAlerts = () =>
+    after(() =>
+        dispatch().catch((e) => console.error('[spotlight] dispatch failed', e instanceof Error ? e.message : 'unknown')),
+    );
+
 export async function GET(req: Request) {
     const limited = rateLimit(req, 'spotlight', 100, 60000);
     if (limited) return limited;
@@ -73,11 +92,31 @@ export async function GET(req: Request) {
     try {
         const view = q.get('view');
         if (!view && !process.env.MONGODB_URI) return json(await publicBoard(false));
-        const user = view && view !== 'card' ? await getUserIdFromRequest(req) : null;
-        if (view && view !== 'card' && !user) return json({ error: 'Sign in to continue.' }, 401);
+        // The board, featured card images and profile photos are public; every other view needs sign-in
+        const open = !view || view === 'card' || view === 'photo';
+        const user = open ? null : await getUserIdFromRequest(req);
+        if (!open && !user) return json({ error: 'Sign in to continue.' }, 401);
         if (view === 'admin' && (!user || !isAdmin(user))) return json({ error: 'Administrator access required.' }, 403);
         await connect();
-        if (!view) return json(await publicBoard(true));
+        if (!view) {
+            // Ask winners to pay as soon as a round closes, even between job runs
+            if (await advance().catch(() => false)) sendAlerts();
+            return json(await publicBoard(true));
+        }
+        if (view === 'photo') {
+            // A small copy of the profile photo frozen into the card a bidder used
+            const id = ref.safeParse(q.get('id'));
+            const p = id.success ? await spotPurchase(id.data) : null;
+            const src = p?.stats[0]?.avatarUrl ?? '';
+            const m = src.match(/^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+            if (!p || !m) return json({ error: 'Photo unavailable.' }, 404);
+            const data = await photos.getOrLoad(String(p._id), () =>
+                sharp(Buffer.from(m[1], 'base64')).resize(96, 96, { fit: 'cover' }).webp({ quality: 80 }).toBuffer(),
+            );
+            return new Response(new Uint8Array(data), {
+                headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=600' },
+            });
+        }
         if (view === 'card') {
             const id = ref.safeParse(q.get('id'));
             const p = id.success ? await featured(id.data) : null;
@@ -95,7 +134,7 @@ export async function GET(req: Request) {
         if (view === 'account') return json(await account(user));
         if (view !== 'admin' || !isAdmin(user)) return json({ error: 'Administrator access required.' }, 403);
         const { settings, r } = await current();
-        const [rounds, orders, reports, purchases, revenue, settingsLog] = await Promise.all([
+        const [rounds, orders, reports, purchases, revenue, settingsLog, owed] = await Promise.all([
             Rounds.find().sort({ start: -1 }).limit(30).lean(),
             Payments.find().sort({ updated: -1 }).limit(150).lean(),
             Reports.find().sort({ at: -1 }).limit(150).lean(),
@@ -111,6 +150,7 @@ export async function GET(req: Request) {
                 ]),
             ]),
             Configs.findById('settings').lean(),
+            prizes(),
         ]);
         return json({
             settings,
@@ -119,6 +159,7 @@ export async function GET(req: Request) {
             orders,
             reports,
             purchases,
+            prizes: owed,
             revenue: revenue.map((g) => g[0]?.total ?? 0),
             settingsLog: settingsLog?.audit ?? [],
         });
@@ -129,7 +170,8 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
     const limited = rateLimit(req, 'spotlight-write', 24, 60000);
     if (limited) return limited;
-    const user = await getUserIdFromRequest(req);
+    const signedIn = await getUserFromRequest(req);
+    const user = signedIn?.uid;
     if (!user) return json({ error: 'Sign in to continue.' }, 401);
     const result = body.safeParse(await req.json().catch(() => null));
     if (!result.success) return json({ error: 'Check the submitted values.' }, 400);
@@ -137,12 +179,18 @@ export async function POST(req: Request) {
     try {
         await connect();
         if (b.action === 'bid') {
-            await place(user, b.round, b.position, b.amount, b.card);
+            if ((b.showEmail || b.emailMe) && !signedIn?.email) throw new Rule('Your sign-in has no email address. Untick the email options.');
+            await place(user, b.round, b.amount, b.card, {
+                email: b.showEmail ? signedIn?.email : undefined,
+                contact: b.emailMe ? signedIn?.email : undefined,
+            });
+            sendAlerts();
             return json({ ok: true });
         }
-        if (b.action === 'checkout') return json(await checkout(user, b.bid));
+        if (b.action === 'checkout') return json(await checkout(user, b.bid, signedIn?.email));
         if (b.action === 'verify') {
             await verify(user, b.bid, b.razorpay_order_id, b.razorpay_payment_id, b.razorpay_signature);
+            sendAlerts();
             return json({ ok: true });
         }
         if (b.action === 'report') {
@@ -151,15 +199,18 @@ export async function POST(req: Request) {
         }
         if (!isAdmin(user)) return json({ error: 'Administrator access required.' }, 403);
         if (b.action === 'moderate') await moderate(user, b.ref, b.hidden);
+        if (b.action === 'prize-sent') await markPrizeSent(user, b.round);
         if (b.action === 'resolve')
             await Reports.updateOne(
                 { _id: b.id },
                 { $set: { resolved: true }, $push: { audit: { actor: user, at: Date.now(), action: 'Resolved' } } },
             );
         if (b.action === 'settings') {
-            if (b.settings.window * 2 > b.settings.lead || b.settings.duration * 60 + b.settings.lead > 1440)
-                throw new Rule('Allow two checkout windows and keep the full cycle within 24 hours.');
-            await configure(user, b.settings);
+            const s = b.settings;
+            if (s.window * 2 > s.period) throw new Rule('The payment window can be at most half the round length.');
+            if (s.prize.title && s.prize.minimum < s.minimum)
+                throw new Rule('Set the prize minimum bid above what the prize costs you, and at least the lowest bid.');
+            await configure(user, s.prize.title ? s : { ...s, prize: { title: '', minimum: 0 } });
         }
         return json({ ok: true });
     } catch (e) {

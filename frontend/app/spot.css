@@ -74,7 +74,7 @@
     --metal: #ffa778;
 }
 .place > b,
-.empty-slot svg {
+.empty-slot > svg {
     color: var(--metal);
 }
 .place > b {
@@ -90,10 +90,10 @@
     justify-items: center;
     text-align: center;
 }
-.empty-slot svg {
+.empty-slot > svg {
     font-size: 42px;
 }
-.place-1 .empty-slot svg {
+.place-1 .empty-slot > svg {
     font-size: 65px;
 }
 .place-1 > b {

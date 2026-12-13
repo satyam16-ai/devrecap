@@ -37,6 +37,7 @@ import { SignInDialog } from '@/components/auth/SignInDialog';
 import { auth } from '@/lib/firebase';
 import { buyCard, CheckoutCancelled, downloadPurchase } from '@/lib/client/checkout';
 import { PRICE_LABEL } from '@/lib/pricing';
+import { Price } from '@/components/site/Price';
 import { PreviewPane, usePreview } from './PreviewPane';
 import { BuyDialog, type BuyState } from './BuyDialog';
 import { Segmented, Switch } from './controls';
@@ -292,7 +293,15 @@ export function Studio({ initial, example = false }: { initial: CardConfig; exam
     const buyBar = (
         <div className="export-bar">
             <div>
-                <b>{example ? 'Sample card' : themeName + ' · ' + PRICE_LABEL}</b>
+                <b>
+                    {example ? (
+                        'Sample card'
+                    ) : (
+                        <>
+                            {themeName} · <Price />
+                        </>
+                    )}
+                </b>
                 <small>
                     {dimensions.width} × {dimensions.height} PNG
                 </small>

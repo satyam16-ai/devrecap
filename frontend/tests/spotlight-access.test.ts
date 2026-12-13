@@ -1,7 +1,13 @@
 import { vi, it, expect, afterEach } from 'vitest';
 import { GET, POST } from '@/app/api/spotlight/route';
 import { POST as settle } from '@/app/api/spotlight/settle/route';
-vi.mock('@/lib/verifyFirebaseToken', () => ({ getUserIdFromRequest: async (req: Request) => req.headers.get('x-test-user') }));
+vi.mock('@/lib/verifyFirebaseToken', () => ({
+    getUserIdFromRequest: async (req: Request) => req.headers.get('x-test-user'),
+    getUserFromRequest: async (req: Request) => {
+        const uid = req.headers.get('x-test-user');
+        return uid ? { uid, email: uid + '@example.com' } : null;
+    },
+}));
 vi.mock('@/lib/mongodb', () => ({
     default: async () => {
         throw Error('Authorization must happen before database access');

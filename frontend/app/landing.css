@@ -563,7 +563,7 @@
     background: var(--lime);
 }
 /* #1-#5 down the first column, #6-#10 down the second */
-.board ol {
+.board > ol {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(5, auto);
@@ -611,42 +611,42 @@
     min-width: 0;
 }
 /* profile photo with the platform badge on its corner */
-.board-slot .dp {
+.dp {
     position: relative;
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: var(--dp, 32px);
+    height: var(--dp, 32px);
     border-radius: 50%;
     background: #ffffff14;
     box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--metal) 60%, transparent);
 }
-.board-slot .dp img {
-    width: 32px;
-    height: 32px;
+.dp img {
+    width: var(--dp, 32px);
+    height: var(--dp, 32px);
     border-radius: 50%;
     object-fit: cover;
 }
-.board-slot .dp .initial {
+.dp .initial {
     color: #f7f7f5;
-    font-size: 14px;
+    font-size: calc(var(--dp, 32px) * 0.44);
     font-weight: 650;
 }
-.board-slot .dp .badge {
+.dp .badge {
     position: absolute;
     right: -4px;
     bottom: -3px;
     display: grid;
     place-items: center;
-    width: 16px;
-    height: 16px;
+    width: max(16px, calc(var(--dp, 32px) * 0.36));
+    height: max(16px, calc(var(--dp, 32px) * 0.36));
     border-radius: 50%;
     background: #f7f7f5;
     color: #0c0d10;
     box-shadow: 0 0 0 2px #0c0d10;
 }
-.board-slot .dp .badge.leetcode {
+.dp .badge.leetcode {
     background: #1d1e22;
     color: #f7f7f5;
 }
@@ -668,6 +668,9 @@
     font-weight: 600;
 }
 .board-slot .id small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--weak);
     font-size: 11.5px;
 }
@@ -779,7 +782,7 @@
     .board {
         padding: 14px;
     }
-    .board ol {
+    .board > ol {
         grid-template-columns: 1fr;
         grid-template-rows: none;
         grid-auto-flow: row;
@@ -789,5 +792,624 @@
     }
     .board-cta .action {
         flex: 1;
+    }
+}
+
+/* ---------- launch offer: regular price struck out next to the offer price */
+.section h2 s.was {
+    color: var(--weak, #8a8c96);
+    font-weight: 400;
+    text-decoration-thickness: 3px;
+    text-decoration-color: currentColor;
+}
+.price-tag s {
+    color: var(--weak, #8a8c96);
+    font-weight: 400;
+    margin-right: 2px;
+}
+
+/* ---------- Spotlight: who leads a spot, and the How it works popup */
+.board-slot .id small em,
+.empty-slot em {
+    color: var(--color-volt, #d4ff3a);
+    font-style: normal;
+    font-weight: 600;
+}
+.empty-slot .dp {
+    margin-bottom: 2px;
+}
+.board-links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+}
+.howto-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--weak);
+    font-size: 13.5px;
+    white-space: nowrap;
+    border-radius: 999px;
+    transition: color 0.15s;
+}
+.howto-open:hover {
+    color: #f7f7f5;
+}
+.howto-open:focus-visible {
+    outline: 2px solid var(--color-volt, #d4ff3a);
+    outline-offset: 3px;
+}
+.sheet.howto {
+    width: min(94vw, 540px);
+    padding: 22px 24px 20px;
+}
+.howto h2 {
+    font-size: 23px;
+}
+.howto .howto-lead {
+    margin: 4px 0 14px;
+    color: var(--weak);
+}
+.howto-steps {
+    display: grid;
+    gap: 10px;
+}
+.howto-steps li {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 12px;
+    align-items: start;
+}
+.howto-num {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-volt, #d4ff3a) 12%, transparent);
+    color: var(--color-volt, #d4ff3a);
+}
+.howto-steps b {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.howto-steps small {
+    display: block;
+    margin-top: 2px;
+    color: var(--weak);
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+.howto .howto-note {
+    margin: 10px 0 0;
+    color: var(--weak);
+    font-size: 13px;
+}
+/* stays in view when the popup has to scroll on short screens */
+.howto-actions {
+    position: sticky;
+    bottom: -20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 4px -24px -20px;
+    padding: 12px 24px 20px;
+    background: linear-gradient(to bottom, #15161b00, #15161b 14px);
+}
+.howto-actions .action {
+    flex: 1;
+    justify-content: center;
+}
+@media (max-width: 420px) {
+    .sheet.howto {
+        padding: 20px 18px 18px;
+    }
+    .howto-actions {
+        bottom: -18px;
+        margin: 4px -18px -18px;
+        padding: 12px 18px 18px;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .sheet.howto[open] {
+        animation: howto-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes howto-in {
+        from {
+            opacity: 0;
+            transform: translateY(10px) scale(0.98);
+        }
+    }
+}
+
+/* ---------- Spotlight: premium names, the clickable bidder row and the profile card */
+/* Names in the spot's metal: gold, silver, bronze, then platinum */
+.lux {
+    background: linear-gradient(100deg, var(--metal, #c9ccd6) 0%, #fffdf6 42%, var(--metal, #c9ccd6) 78%);
+    background-size: 220% 100%;
+    background-position: 0% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 650;
+    letter-spacing: -0.012em;
+}
+.board-slot .id .lux {
+    font-size: 14.5px;
+}
+.board-slot.rank-1 .dp,
+.board-slot.rank-2 .dp,
+.board-slot.rank-3 .dp {
+    box-shadow:
+        0 0 0 2px var(--metal),
+        0 0 14px color-mix(in srgb, var(--metal) 35%, transparent);
+}
+.board-slot button.who {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 10px;
+}
+.board-slot button.who:hover .lux,
+.leader-btn:hover .lux {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--metal) 50%, transparent);
+    text-underline-offset: 3px;
+}
+.board-slot button.who:focus-visible,
+.leader-btn:focus-visible {
+    outline: 2px solid var(--color-volt, #d4ff3a);
+    outline-offset: 3px;
+}
+/* leaderboard page: the leader's face and name */
+.leader-btn {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    border-radius: 12px;
+}
+.leader-btn .lux {
+    font-size: 17px;
+    margin-top: 4px;
+}
+.leader-btn small {
+    color: var(--weak);
+    font-size: 12.5px;
+}
+.leader-btn .dp {
+    box-shadow:
+        0 0 0 2px var(--metal),
+        0 0 22px color-mix(in srgb, var(--metal) 30%, transparent);
+}
+.sheet label.inline {
+    display: inline;
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+}
+
+/* profile card */
+.sheet.profile {
+    width: min(94vw, 420px);
+    padding: 0;
+    overflow: hidden;
+}
+.profile-body {
+    --metal: #c9ccd6;
+    position: relative;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    padding: 22px 24px 24px;
+    background:
+        radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--metal) 16%, transparent), transparent 70%),
+        #15161b;
+}
+.profile-body.rank-1 {
+    --metal: #ffd66e;
+}
+.profile-body.rank-2 {
+    --metal: #d7def1;
+}
+.profile-body.rank-3 {
+    --metal: #ffa778;
+}
+.profile-body .circle {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+}
+.profile-rank {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 1px solid color-mix(in srgb, var(--metal) 45%, transparent);
+    border-radius: 999px;
+    color: var(--metal);
+    font:
+        600 12px var(--font-geist-mono),
+        monospace;
+    letter-spacing: 0.02em;
+}
+.profile-rank i {
+    font-style: normal;
+    opacity: 0.6;
+}
+.profile-face {
+    margin: 18px 0 12px;
+    border-radius: 50%;
+}
+.profile-face .dp {
+    box-shadow:
+        0 0 0 3px var(--metal),
+        0 0 0 7px color-mix(in srgb, var(--metal) 18%, transparent),
+        0 10px 40px color-mix(in srgb, var(--metal) 30%, transparent);
+}
+.sheet.profile h2.lux {
+    max-width: 100%;
+    font-size: 30px;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+}
+.sheet.profile .profile-handle {
+    margin: 4px 0 18px;
+    color: var(--weak);
+}
+.profile-links {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+}
+.profile-links a {
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+}
+.profile-links .mail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sheet.profile .profile-note {
+    margin: 12px 0 0;
+    color: var(--weak);
+    font-size: 12.5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+    /* a slow sheen across the #1 name only */
+    .board-slot.rank-1 .lux,
+    .leader-btn.rank-1 .lux,
+    .profile-body.rank-1 .lux {
+        animation: sheen 4.5s ease-in-out infinite;
+    }
+    @keyframes sheen {
+        0%,
+        100% {
+            background-position: 0% 0;
+        }
+        50% {
+            background-position: 100% 0;
+        }
+    }
+    .sheet.profile[open] {
+        animation: howto-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+}
+
+/* ---------- Spotlight rounds: hero tabs, prize line, alerts, leaderboard sections and the bid form */
+.board-tabs {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #0c0d10;
+}
+.board-tabs button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    color: var(--weak);
+    font-size: 12.5px;
+    font-weight: 550;
+    white-space: nowrap;
+    transition:
+        color 0.15s,
+        background-color 0.15s;
+}
+.board-tabs button:hover {
+    color: #f7f7f5;
+}
+.board-tabs button[aria-pressed='true'] {
+    background: #f7f7f5;
+    color: #0c0d10;
+}
+.board-tabs button:focus-visible {
+    outline: 2px solid var(--color-volt, #d4ff3a);
+    outline-offset: 2px;
+}
+.board-tabs small {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    font:
+        600 11px var(--font-geist-mono),
+        monospace;
+    text-align: center;
+}
+.board-prize,
+.spot-prize,
+.howto-prize {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #ffd66e33;
+    border-radius: 10px;
+    background: linear-gradient(100deg, #ffd66e14, #ffd66e05 70%);
+    color: #e9e2cc;
+}
+.board-prize svg,
+.spot-prize svg,
+.howto-prize svg {
+    flex: none;
+    color: #ffd66e;
+}
+.board-prize {
+    margin: -2px 0 clamp(6px, 1vh, 10px);
+    padding: 5px 10px;
+    font-size: 12.5px;
+}
+.board-prize span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.board-prize b,
+.spot-prize b,
+.howto-prize b {
+    color: #ffd66e;
+    font-weight: 650;
+}
+.spot-prize {
+    margin: 0 0 22px;
+    padding: 12px 16px;
+    font-size: 15px;
+}
+.sheet .howto-prize {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+.alerts-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--weak);
+    font-size: 13.5px;
+    white-space: nowrap;
+    border-radius: 999px;
+    transition: color 0.15s;
+}
+.alerts-btn:hover:not(:disabled),
+.alerts-btn.on {
+    color: var(--color-volt, #d4ff3a);
+}
+.alerts-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+.alerts-btn:focus-visible {
+    outline: 2px solid var(--color-volt, #d4ff3a);
+    outline-offset: 3px;
+}
+.howto-actions .alerts-btn {
+    margin-left: auto;
+}
+
+/* leaderboard page */
+.spot .spot-lead {
+    max-width: 62ch;
+    margin: 6px 0 14px;
+    color: var(--weak);
+    font-size: 16px;
+}
+.spot-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    margin-bottom: 22px;
+}
+.board-tag.inline {
+    position: static;
+}
+.auction-time .bid-now {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-left: auto;
+}
+.auction-time .bid-now small {
+    color: #e6e7ea;
+}
+.spot h2.spot-h {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+    margin: 40px 0 18px;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+}
+.spot h2.spot-h small {
+    color: var(--weak);
+    font-size: 14px;
+    font-weight: 450;
+    letter-spacing: 0;
+}
+.spot .spot-empty {
+    padding: 22px;
+    border: 1px dashed #ffffff22;
+    border-radius: 16px;
+    color: var(--weak);
+    text-align: center;
+}
+.place .featured {
+    margin-bottom: 4px;
+}
+.place .tool,
+.fame .tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--weak);
+    font-size: 12.5px;
+}
+.place .tool:hover,
+.fame .tool:hover {
+    color: #f7f7f5;
+}
+.placements .place {
+    --metal: #c9ccd6;
+}
+ol.ranks {
+    display: grid;
+}
+.ranks .place-1 {
+    --metal: #ffd66e;
+}
+.ranks .place-2 {
+    --metal: #d7def1;
+}
+.ranks .place-3 {
+    --metal: #ffa778;
+}
+.ranks .place {
+    align-items: center;
+    gap: 16px;
+    padding-block: 10px;
+}
+.ranks .place > b {
+    min-width: 34px;
+    font-size: 16px;
+}
+.ranks .place.mine {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--color-volt, #d4ff3a) 8%, transparent), transparent 60%);
+}
+.ranks .quote strong {
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+}
+.leader-btn.row {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    column-gap: 12px;
+    row-gap: 0;
+    min-width: 0;
+    text-align: left;
+}
+.leader-btn.row .dp {
+    grid-row: span 2;
+}
+.leader-btn.row .lux {
+    margin: 0;
+    font-size: 16px;
+}
+.fame {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 18px;
+    border: 1px solid #ffd66e2a;
+    border-radius: 18px;
+    background: linear-gradient(170deg, #ffd66e0d, #0d0e13);
+    --metal: #ffd66e;
+}
+
+/* bid form */
+.sheet.bid-sheet {
+    width: min(94vw, 500px);
+}
+.sheet .bid-facts {
+    display: grid;
+    gap: 2px;
+    margin: 8px 0 4px;
+    font-size: 13.5px;
+}
+.sheet .bid-facts span:first-child {
+    color: #f7f7f5;
+    font-weight: 600;
+}
+.sheet label.check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 12px 0;
+    color: #d6d7dc;
+    font-size: 13.5px;
+    line-height: 1.45;
+    cursor: pointer;
+}
+.sheet label.check input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    padding: 0;
+    accent-color: var(--color-volt, #d4ff3a);
+}
+.sheet .bid-note {
+    font-size: 13px;
+}
+.sheet .actions .tool {
+    padding: 6px 11px;
+    border: 1px solid #ffffff22;
+    border-radius: 999px;
+    font-size: 13px;
+}
+.sheet .actions .tool:hover {
+    border-color: #ffffff55;
+}
+.ledger .state.hot {
+    color: var(--color-volt, #d4ff3a);
+    font-weight: 600;
+}
+.admin-form {
+    max-width: 520px;
+}
+@media (max-width: 600px) {
+    .board-prize span {
+        white-space: normal;
+    }
+}
+@media (max-width: 820px) {
+    .auction-time .bid-now {
+        width: 100%;
+        margin-left: 0;
+        justify-content: space-between;
+    }
+    .ranks .place {
+        grid-template-columns: auto minmax(0, 1fr) auto;
     }
 }

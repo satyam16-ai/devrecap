@@ -149,7 +149,7 @@ export async function spotlightCheckout(user: User, bid: string) {
             ...order,
             timeout: remaining,
             name: 'DevRecap Spotlight',
-            description: '24-hour featured placement',
+            description: 'Featured placement for one round',
             handler: resolve,
             modal: { ondismiss: () => reject(new CheckoutCancelled()) },
         });

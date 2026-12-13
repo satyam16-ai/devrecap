@@ -35,7 +35,7 @@ export default function PrivacyPage() {
                 card for a public username, just as anyone can view that public profile.
             </p>
 
-            <h2>Spotlight</h2><p>We store your bids, placement consent, account notifications, payment references and reports. A featured card, including its quote and background, is public during placement and can appear in Spotlight history. Contact support to request removal.</p><h2>Payments</h2>
+            <h2>Spotlight</h2><p>We store your bids, placement consent, account notifications, payment references and reports. While you bid or are featured, your handle, display name and profile photo from your card are public, and your email too if you choose to show it. A featured card, including its quote and background, is public during placement and can appear in Spotlight history. If you ask for email updates, we use your sign-in email to tell you when you are outbid or win. When you pay for a spot, we keep your sign-in email privately to deliver any prize. If you turn on browser alerts, we store the push address your browser gives us, and you can turn alerts off at any time. Contact support to request removal.</p><h2>Payments</h2>
             <p>Payments are handled by Razorpay. Your card, UPI and bank details go directly to Razorpay and never reach our servers.</p>
 
             <h2>Your choices</h2>

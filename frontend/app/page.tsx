@@ -5,7 +5,7 @@ import { SiteFooter } from '@/components/site/SiteFooter';
 import { StartForm } from '@/components/landing/StartForm';
 import { Showcase, Gallery } from '@/components/landing/Showcase';
 import { CardImage } from '@/components/cards/CardImage';
-import { PRICE_LABEL } from '@/lib/pricing';
+import { LIST_LABEL, ON_OFFER, PRICE_LABEL } from '@/lib/pricing';
 import { currentYear } from '@/lib/stats/derive';
 import { HeroBoard } from '@/components/spotlight/HeroBoard';
 import { ReplaySection } from '@/components/landing/YearReplay';
@@ -60,7 +60,6 @@ export default function Home() {
                                 <br />
                                 the <em>spotlight.</em>
                             </h1>
-                            <p>Bid for one of 20 featured spots on DevRecap. Placing a bid is free. Only winners pay.</p>
                             <HeroBoard />
                         </div>
                         <div className="card-half">
@@ -107,11 +106,20 @@ export default function Home() {
                 </section>
                 <section className="section wrap split" id="pricing">
                     <div>
-                        <span className="eyebrow">One-time purchase</span>
+                        <span className="eyebrow">{ON_OFFER ? 'Launch offer' : 'One-time purchase'}</span>
                         <h2>
                             Preview free.
                             <br />
-                            Keep it for <em>{PRICE_LABEL}.</em>
+                            Keep it for{' '}
+                            {ON_OFFER ? (
+                                <>
+                                    <s className="was">
+                                        <span className="sr-only">regular price </span>
+                                        {LIST_LABEL}
+                                    </s>{' '}
+                                </>
+                            ) : null}
+                            <em>{PRICE_LABEL}.</em>
                         </h2>
                         <p>One design, one format. No subscription.</p>
                         <Link className="action" href="/create">
