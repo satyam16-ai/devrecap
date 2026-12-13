@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import {
     ArrowClockwise,
@@ -8,6 +8,7 @@ import {
     CheckCircle,
     Clock,
     DownloadSimple,
+    LockSimple,
     MagnifyingGlass,
     WarningCircle,
     XCircle,
@@ -45,8 +46,23 @@ async function get<T>(user: User, params: Record<string, string>): Promise<T> {
         headers: { Authorization: 'Bearer ' + token },
     });
     const data = await r.json().catch(() => ({}));
+    // The 12 hour unlock ran out: show the password form again
+    if (data.locked) window.dispatchEvent(new Event('adm-locked'));
     if (!r.ok) throw new Error(data.error || 'Could not load this view.');
     return data as T;
+}
+
+async function session(user: User, method: 'GET' | 'POST' | 'DELETE', password?: string) {
+    const token = await user.getIdToken();
+    const r = await fetch('/api/admin/session', {
+        method,
+        cache: 'no-store',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: password === undefined ? undefined : JSON.stringify({ password }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || 'Could not check the admin password.');
+    return data as { unlocked?: boolean };
 }
 
 // The open tab lives in the address (#payments), so a refresh or a shared link keeps it
@@ -78,11 +94,28 @@ function useDebounced<T>(value: T, ms: number) {
 
 export function AdminPanel() {
     const { user, loading } = useAuth();
-    return <AdminView user={user} loading={loading} />;
+    return <AdminView key={user?.uid ?? 'guest'} user={user} loading={loading} />;
 }
 
 export function AdminView({ user, loading }: { user: User | null; loading: boolean }) {
     const [tab, go] = useTab();
+    const [access, setAccess] = useState<{ state: 'checking' | 'locked' | 'open' | 'denied'; note?: string }>({
+        state: 'checking',
+    });
+    useEffect(() => {
+        if (!user) return;
+        let on = true;
+        session(user, 'GET').then(
+            (d) => on && setAccess({ state: d.unlocked ? 'open' : 'locked' }),
+            (e: Error) => on && setAccess({ state: 'denied', note: e.message }),
+        );
+        const relock = () => setAccess({ state: 'locked' });
+        window.addEventListener('adm-locked', relock);
+        return () => {
+            on = false;
+            window.removeEventListener('adm-locked', relock);
+        };
+    }, [user]);
     const [lookup, setLookup] = useState({ q: '', n: 0 });
     // Picking a tab by hand drops any "this customer's payments" filter set from the Users tab
     const open = (t: Tab) => {
@@ -103,13 +136,32 @@ export function AdminView({ user, loading }: { user: User | null; loading: boole
     return (
         <section className="wrap adm">
             <header className="adm-head">
-                <h1>Admin</h1>
-                <p>Payments, users and Spotlight for devrecap.site.</p>
+                <div>
+                    <h1>Admin</h1>
+                    <p>Payments, users and Spotlight for devrecap.site.</p>
+                </div>
+                {user && access.state === 'open' ? (
+                    <button
+                        className="quiet compact"
+                        onClick={() =>
+                            session(user, 'DELETE')
+                                .catch(() => {})
+                                .then(() => setAccess({ state: 'locked' }))
+                        }
+                    >
+                        <LockSimple size={16} aria-hidden="true" />
+                        Lock
+                    </button>
+                ) : null}
             </header>
-            {loading ? (
+            {loading || (user && access.state === 'checking') ? (
                 <p className="adm-note">Checking your account.</p>
             ) : !user ? (
                 <p className="adm-note">Sign in with an administrator account to open this page.</p>
+            ) : access.state === 'denied' ? (
+                <p className="adm-note">{access.note}</p>
+            ) : access.state === 'locked' ? (
+                <Unlock user={user} onOpen={() => setAccess({ state: 'open' })} />
             ) : (
                 <>
                     <div className="adm-tabs" role="tablist" aria-label="Admin sections" onKeyDown={arrows}>
@@ -144,6 +196,51 @@ export function AdminView({ user, loading }: { user: User | null; loading: boole
                 </>
             )}
         </section>
+    );
+}
+
+function Unlock({ user, onOpen }: { user: User; onOpen: () => void }) {
+    const [password, setPassword] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    async function submit(e: FormEvent) {
+        e.preventDefault();
+        setBusy(true);
+        setError('');
+        try {
+            await session(user, 'POST', password);
+            setPassword('');
+            onOpen();
+        } catch (err) {
+            setError((err as Error).message);
+        } finally {
+            setBusy(false);
+        }
+    }
+    return (
+        <form className="adm-unlock" onSubmit={submit}>
+            <h2>Enter the admin password</h2>
+            <label className="adm-field">
+                Admin password
+                <input
+                    type="password"
+                    name="password"
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                />
+            </label>
+            {error ? (
+                <p className="adm-error" role="alert">
+                    {error}
+                </p>
+            ) : null}
+            <button className="action compact" disabled={busy || !password}>
+                {busy ? 'Checking' : 'Unlock'}
+            </button>
+            <p className="adm-hint">This browser stays unlocked for 12 hours, or until you press Lock.</p>
+        </form>
     );
 }
 

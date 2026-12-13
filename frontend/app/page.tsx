@@ -5,7 +5,7 @@ import { SiteFooter } from '@/components/site/SiteFooter';
 import { StartForm } from '@/components/landing/StartForm';
 import { Showcase, Gallery } from '@/components/landing/Showcase';
 import { CardImage } from '@/components/cards/CardImage';
-import { LIST_LABEL, ON_OFFER, PRICE_LABEL } from '@/lib/pricing';
+import { Price } from '@/components/site/Price';
 import { currentYear } from '@/lib/stats/derive';
 import { HeroBoard } from '@/components/spotlight/HeroBoard';
 import { ReplaySection } from '@/components/landing/YearReplay';
@@ -24,7 +24,7 @@ const FAQ = [
         a: 'Yes. Try every theme, texture and typeface as often as you like. Previews carry a watermark. The HD download does not.',
     },
     {
-        q: `What do I get for ${PRICE_LABEL}?`,
+        q: 'What do I get when I pay?',
         a: 'One full-resolution PNG of the exact card you designed, with no watermark: 1080 x 1350 for feeds or 1080 x 1920 for stories. It stays in your account, so you can download it again later.',
     },
     {
@@ -106,20 +106,12 @@ export default function Home() {
                 </section>
                 <section className="section wrap split" id="pricing">
                     <div>
-                        <span className="eyebrow">{ON_OFFER ? 'Launch offer' : 'One-time purchase'}</span>
+                        <span className="eyebrow">One-time purchase</span>
                         <h2>
                             Preview free.
                             <br />
                             Keep it for{' '}
-                            {ON_OFFER ? (
-                                <>
-                                    <s className="was">
-                                        <span className="sr-only">regular price </span>
-                                        {LIST_LABEL}
-                                    </s>{' '}
-                                </>
-                            ) : null}
-                            <em>{PRICE_LABEL}.</em>
+                            <Price heading />
                         </h2>
                         <p>One design, one format. No subscription.</p>
                         <Link className="action" href="/create">

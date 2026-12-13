@@ -9,6 +9,7 @@ import { fixtureStats } from './fixtures';
 import { overview, payments, users, toCsv, cardStatus, spotStatus, startOfDay, dayKey } from '@/lib/admin/data';
 import { recordUser } from '@/lib/users';
 import { recordRefund } from '@/lib/payments/refunds';
+import { hashPassword, checkPassword, isAdminPath, sessionToken, validSession, adminConfigured } from '@/lib/admin/access';
 
 // What Razorpay reports for recent payments; tests fill it in
 const razorpay: { items: { id: string; order_id?: string; status: string; method?: string; amount_refunded?: number }[] } = {
@@ -223,5 +224,39 @@ describe('admin data', () => {
         expect(await Purchase.findOne({ razorpayOrderId: 'order_paid' }).lean()).toMatchObject({ refunded: 1000 });
         razorpay.items = [];
         clock.mockRestore();
+    });
+});
+
+describe('admin access', () => {
+    it('needs the secret address, the password and a signed unlock tied to the account', async () => {
+        vi.stubEnv('ADMIN_PATH', '');
+        vi.stubEnv('ADMIN_PASSWORD_HASH', '');
+        vi.stubEnv('ADMIN_SESSION_SECRET', '');
+        expect(adminConfigured()).toBe(false);
+        expect(isAdminPath('')).toBe(false); // nothing is served until it is set up
+
+        vi.stubEnv('ADMIN_PATH', 'k3v9q2m7x4p8w1z6r5t0');
+        vi.stubEnv('ADMIN_PASSWORD_HASH', hashPassword('correct horse 42'));
+        vi.stubEnv('ADMIN_SESSION_SECRET', 'a'.repeat(64));
+        expect(adminConfigured()).toBe(true);
+        expect(isAdminPath('k3v9q2m7x4p8w1z6r5t0')).toBe(true);
+        expect(isAdminPath('admin')).toBe(false);
+        expect(isAdminPath('k3v9q2m7x4p8w1z6r5t')).toBe(false);
+
+        expect(checkPassword('correct horse 42')).toBe(true);
+        expect(checkPassword('correct horse 43')).toBe(false);
+        expect(checkPassword('')).toBe(false);
+
+        const token = sessionToken('owner', NOW);
+        expect(validSession(token, 'owner', NOW + 1000)).toBe(true);
+        expect(validSession(token, 'someone-else', NOW + 1000)).toBe(false);
+        expect(validSession(token, 'owner', NOW + 13 * HOUR)).toBe(false); // expires after 12 hours
+        const [exp, sig] = token.split('.');
+        expect(validSession(Number(exp) + 99999 + '.' + sig, 'owner', NOW)).toBe(false); // can't extend it
+        expect(validSession(undefined, 'owner', NOW)).toBe(false);
+        // A new password signs every browser out
+        vi.stubEnv('ADMIN_PASSWORD_HASH', hashPassword('new password 7'));
+        expect(validSession(token, 'owner', NOW + 1000)).toBe(false);
+        vi.unstubAllEnvs();
     });
 });

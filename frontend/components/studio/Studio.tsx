@@ -36,7 +36,6 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import { SignInDialog } from '@/components/auth/SignInDialog';
 import { auth } from '@/lib/firebase';
 import { buyCard, CheckoutCancelled, downloadPurchase } from '@/lib/client/checkout';
-import { PRICE_LABEL } from '@/lib/pricing';
 import { Price } from '@/components/site/Price';
 import { PreviewPane, usePreview } from './PreviewPane';
 import { BuyDialog, type BuyState } from './BuyDialog';
@@ -704,7 +703,7 @@ export function Studio({ initial, example = false }: { initial: CardConfig; exam
                         startBuy();
                     }}
                 >
-                    {user ? 'Continue' : 'Sign in to continue'} · {PRICE_LABEL}
+                    {user ? 'Continue' : 'Sign in to continue'} · <Price plain />
                 </button>
             </dialog>
             <SignInDialog

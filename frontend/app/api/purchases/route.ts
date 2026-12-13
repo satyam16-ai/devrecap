@@ -10,7 +10,7 @@ import { getRazorpay, razorpayKeys } from '@/lib/payments/razorpay';
 import { purchaseSummary, reconcile, takeLegacyCredit } from '@/lib/payments/purchases';
 import { getUserIdFromRequest } from '@/lib/verifyFirebaseToken';
 import { rateLimit } from '@/lib/ratelimit';
-import { PRICE_PAISE } from '@/lib/pricing';
+import { currentOffer } from '@/lib/payments/offer';
 import { StatsError } from '@/lib/stats';
 
 export const runtime = 'nodejs';
@@ -111,8 +111,10 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Payments are not available right now. Please try again later.' }, { status: 503 });
         }
 
+        // ₹10 while launch places remain (or this customer already has one), ₹49 after
+        const { price } = await currentOffer(userId, true);
         const order = await rzp.orders.create({
-            amount: PRICE_PAISE,
+            amount: price,
             currency: 'INR',
             receipt: `dr_${Date.now().toString(36)}_${userId.slice(0, 8)}`,
             notes: {
@@ -130,7 +132,7 @@ export async function POST(req: NextRequest) {
             rendererVersion: rendererVersion(config),
             config,
             stats: snapshot,
-            amount: PRICE_PAISE,
+            amount: price,
             razorpayOrderId: order.id,
             status: 'CREATED',
         });

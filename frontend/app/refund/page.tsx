@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { LegalPage } from '@/components/site/LegalPage';
-import { PRICE_LABEL } from '@/lib/pricing';
+import { LAUNCH_CUSTOMERS, LAUNCH_LABEL, LIST_LABEL } from '@/lib/pricing';
 import { SUPPORT_EMAIL } from '@/lib/site';
 
 export const metadata: Metadata = { title: 'Cancellation and refund policy', alternates: { canonical: '/refund' } };
@@ -9,7 +9,7 @@ export default function RefundPage() {
     return (
         <LegalPage title="Cancellation and refund policy">
             <p>
-                DevRecap sells digital cards at {PRICE_LABEL} each. Because you can preview every card for free before paying, a card is
+                DevRecap sells digital cards at {LIST_LABEL} each ({LAUNCH_LABEL} for our first {LAUNCH_CUSTOMERS} customers). Because you can preview every card for free before paying, a card is
                 considered delivered once its HD file has been downloaded.
             </p>
 

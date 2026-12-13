@@ -9,7 +9,7 @@ import { NextRequest } from 'next/server';
 import mongoose from 'mongoose';
 import sharp from 'sharp';
 import { fixtureStats } from './fixtures';
-import { PRICE_PAISE } from '@/lib/pricing';
+import { LAUNCH_PAISE } from '@/lib/pricing';
 
 import { isolatedDatabase } from './testdb'
 const MONGO = isolatedDatabase();
@@ -111,7 +111,7 @@ describe('purchase flow', () => {
         expect(res.status).toBe(200);
         const data = await res.json();
         expect(data.status).toBe('CREATED');
-        expect(data.order.amount).toBe(PRICE_PAISE);
+        expect(data.order.amount).toBe(LAUNCH_PAISE);
         expect(data.keyId).toBe('rzp_test_fakekey');
         purchaseId = data.purchaseId;
         orderId = data.order.id;

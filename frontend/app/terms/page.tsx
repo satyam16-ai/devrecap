@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPage } from '@/components/site/LegalPage';
-import { LIST_LABEL, ON_OFFER, PRICE_LABEL } from '@/lib/pricing';
+import { LAUNCH_CUSTOMERS, LAUNCH_LABEL, LIST_LABEL } from '@/lib/pricing';
 import { SUPPORT_EMAIL } from '@/lib/site';
 
 export const metadata: Metadata = { title: 'Terms and conditions', alternates: { canonical: '/terms' } };
@@ -23,9 +23,9 @@ export default function TermsPage() {
             <h2>Purchases</h2>
             <ul>
                 <li>
-                    Each HD card costs <strong>{PRICE_LABEL}</strong>
-                    {ON_OFFER ? ` during the launch offer (regular price ${LIST_LABEL})` : ''}, charged once per card. The price shown at
-                    checkout is the price you pay. There is no subscription.
+                    Each HD card costs <strong>{LIST_LABEL}</strong>, charged once per card. As a launch offer, our first{' '}
+                    {LAUNCH_CUSTOMERS} paying customers pay <strong>{LAUNCH_LABEL}</strong> for every card they buy. A refunded payment
+                    does not hold a place. The price shown at checkout is the price you pay. There is no subscription.
                 </li>
                 <li>One payment unlocks one card: the exact design and data shown when you paid. Changing the design later is a new card.</li>
                 <li>Paid cards are saved to your account and can be downloaded again at any time.</li>

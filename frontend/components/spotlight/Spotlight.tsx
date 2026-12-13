@@ -256,11 +256,6 @@ function SpotlightView({ user, loading, mine }: { user: User | null; loading: bo
                         <>
                             <div className="between">
                                 <h3>Your bids</h3>
-                                {me.admin ? (
-                                    <Link className="quiet" href="/admin">
-                                        Administration
-                                    </Link>
-                                ) : null}
                             </div>
                             {!me.items.length ? (
                                 <p>

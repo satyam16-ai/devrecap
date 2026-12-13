@@ -5,6 +5,7 @@ import { getUserFromRequest } from '@/lib/verifyFirebaseToken';
 import { rateLimit } from '@/lib/ratelimit';
 import { isAdmin } from '@/lib/spotlight/service';
 import { overview, payments, users, toCsv } from '@/lib/admin/data';
+import { unlocked } from '@/lib/admin/session';
 import { payStatuses, payTypes } from '@/lib/admin/types';
 
 export const runtime = 'nodejs';
@@ -29,6 +30,7 @@ export async function GET(req: Request) {
     const user = await getUserFromRequest(req);
     if (!user) return json({ error: 'Sign in to continue.' }, 401);
     if (!isAdmin(user.uid)) return json({ error: 'This account is not an administrator.' }, 403);
+    if (!(await unlocked(user.uid))) return json({ error: 'Enter the admin password.', locked: true }, 401);
     const parsed = Query.safeParse(Object.fromEntries(new URL(req.url).searchParams));
     if (!parsed.success) return json({ error: 'Invalid request.' }, 400);
     const p = parsed.data;

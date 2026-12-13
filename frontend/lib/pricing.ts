@@ -1,11 +1,19 @@
 // Single source of truth for the price of one HD card download.
-// PRICE_* is what Razorpay charges. LIST_* is the regular price, shown struck out while an offer runs.
-// To end the offer, set PRICE_PAISE back to LIST_PAISE.
-export const LIST_PAISE = 2900;
-export const PRICE_PAISE = 1000;
+// Launch offer: the first LAUNCH_CUSTOMERS paying customers pay LAUNCH_PAISE for every card they buy.
+// After that everyone pays LIST_PAISE. The server decides which price applies (lib/payments/offer.ts).
+export const LIST_PAISE = 4900;
+export const LAUNCH_PAISE = 1000;
+export const LAUNCH_CUSTOMERS = 50;
 
-export const LIST_INR = LIST_PAISE / 100;
-export const PRICE_INR = PRICE_PAISE / 100;
-export const LIST_LABEL = `₹${LIST_INR}`;
-export const PRICE_LABEL = `₹${PRICE_INR}`;
-export const ON_OFFER = PRICE_PAISE < LIST_PAISE;
+export const rupeeLabel = (paise: number) => '₹' + (paise / 100).toLocaleString('en-IN');
+export const LIST_LABEL = rupeeLabel(LIST_PAISE);
+export const LAUNCH_LABEL = rupeeLabel(LAUNCH_PAISE);
+
+export type Offer = {
+    price: number; // what this visitor pays now, in paise
+    list: number;
+    launch: number;
+    total: number; // launch places in all
+    left: number; // launch places still open
+    yours: boolean; // this account already has a launch place
+};

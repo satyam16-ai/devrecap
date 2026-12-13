@@ -1,6 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import connect from '@/lib/mongodb';
+import { unlocked } from '@/lib/admin/session';
 import { rateLimit } from '@/lib/ratelimit';
 import { getUserFromRequest, getUserIdFromRequest } from '@/lib/verifyFirebaseToken';
 import {
@@ -96,7 +97,8 @@ export async function GET(req: Request) {
         const open = !view || view === 'card' || view === 'photo';
         const user = open ? null : await getUserIdFromRequest(req);
         if (!open && !user) return json({ error: 'Sign in to continue.' }, 401);
-        if (view === 'admin' && (!user || !isAdmin(user))) return json({ error: 'Administrator access required.' }, 403);
+        if (view === 'admin' && (!user || !isAdmin(user) || !(await unlocked(user))))
+            return json({ error: 'Administrator access required.' }, 403);
         await connect();
         if (!view) {
             // Ask winners to pay as soon as a round closes, even between job runs
@@ -197,7 +199,7 @@ export async function POST(req: Request) {
             await report(user, b.ref, b.reason);
             return json({ ok: true });
         }
-        if (!isAdmin(user)) return json({ error: 'Administrator access required.' }, 403);
+        if (!isAdmin(user) || !(await unlocked(user))) return json({ error: 'Administrator access required.' }, 403);
         if (b.action === 'moderate') await moderate(user, b.ref, b.hidden);
         if (b.action === 'prize-sent') await markPrizeSent(user, b.round);
         if (b.action === 'resolve')

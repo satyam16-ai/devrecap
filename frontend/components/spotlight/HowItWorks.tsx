@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { CreditCard, Gavel, Gift, Question, Sparkle, Timer, Trophy, X } from '@phosphor-icons/react';
-import { PRICE_LABEL } from '@/lib/pricing';
 import { defaults, MIN, money, type Board } from '@/lib/spotlight/types';
 import { AlertsButton } from '@/components/spotlight/Alerts';
 import { every, lasting } from '@/lib/spotlight/format';
@@ -55,7 +54,7 @@ export function HowItWorks({ board, auto = false }: { board?: Board | null; auto
         {
             icon: CreditCard,
             title: 'Make your card',
-            text: `Buy any HD card for ${PRICE_LABEL}. That card is what gets featured.`,
+            text: 'Buy any HD card. That card is what gets featured.',
         },
         {
             icon: Gavel,
